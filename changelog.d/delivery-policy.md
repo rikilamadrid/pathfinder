@@ -17,4 +17,6 @@
   CI or policy changes, and high-risk deployments still ask. New engine
   reader `skills/orchestrate/engine/delivery-policy.mjs`; the installer never
   ships a `context/delivery-policy.md`; `validate-kit.py` gains a
-  `delivery-policy` rule. Nothing to do for a project that keeps `manual`.
+  `delivery-policy` rule; the orchestrator-mode prose the installer writes to
+  `context/execution-mode.md` now names the exception. Nothing to do for a
+  project that keeps `manual`.
