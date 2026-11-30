@@ -50,15 +50,18 @@ const MARKER_LINE = /^<!--.*-->$/;
 const meaningful = (value) => !PLACEHOLDER.test(value) && /[\p{L}\p{N}]/u.test(value);
 
 /**
- * The lines that count: everything outside fenced code blocks and outside
- * multi-line HTML comments. A single-line comment (the marker) stays. A
- * marker or grant quoted in an example or commented out is not the policy.
+ * The lines that count: everything outside fenced code blocks, indented code
+ * blocks, and HTML comments, trimmed. A comment that opens and closes on one
+ * line is kept (the marker is one) unless text precedes it; a comment opened
+ * anywhere on a line hides everything up to its close. Returns null when a
+ * fence or comment is never closed: the file is then ambiguous.
  */
-function liveLines(lines) {
+function liveLines(raw) {
   const live = [];
   let fence = null;
   let comment = false;
-  for (const line of lines) {
+  for (const original of raw) {
+    const line = original.trim();
     if (fence) {
       if (line.startsWith(fence)) fence = null;
       continue;
@@ -67,18 +70,22 @@ function liveLines(lines) {
       if (line.includes("-->")) comment = false;
       continue;
     }
+    if (/^( {4}|\t)/.test(original) && line !== "") continue;   // indented code block
     const opens = FENCE.exec(line);
     if (opens) {
       fence = opens[1];
       continue;
     }
-    if (line.startsWith("<!--") && !MARKER_LINE.test(line)) {
-      comment = true;
+    const at = line.indexOf("<!--");
+    if (at >= 0 && !(at === 0 && MARKER_LINE.test(line))) {
+      if (line.indexOf("-->", at + 4) < 0) comment = true;
+      // keep the text before a comment; a same-line comment that is not the whole line hides nothing else
+      live.push(at === 0 ? "" : line);
       continue;
     }
     live.push(line);
   }
-  return live;
+  return fence || comment ? null : live;
 }
 
 /** The [start, end) line indexes of the first `## ` section matching `heading`, up to the next level-1 or level-2 heading. */
@@ -114,7 +121,8 @@ function manual(present, recorded, problem, extra = {}) {
  */
 export function readDeliveryPolicy(content, { today = new Date().toISOString().slice(0, 10) } = {}) {
   if (content === null || content === undefined) return manual(false, null, null);
-  const lines = liveLines(String(content).split(/\r?\n/).map((line) => line.trim()));
+  const lines = liveLines(String(content).split(/\r?\n/));
+  if (lines === null) return manual(true, null, `${DELIVERY_POLICY_PATH} has a code fence or HTML comment that is never closed`);
 
   const markers = lines.filter((line) => MARKER_OPEN.test(line));
   if (markers.length === 0) return manual(true, null, `${DELIVERY_POLICY_PATH} has no delivery-policy marker`);

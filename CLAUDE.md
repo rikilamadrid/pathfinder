@@ -48,9 +48,7 @@ The human may delegate a ticket's acceptance and merge, and release, in
 advance only by recording `context/delivery-policy.md`, read as
 `skills/ticket/SKILL.md` §Delivery policy defines (no file means `manual`), or,
 for merges only, by a standing merge authorization in one orchestration run's
-approval. A standing merge authorization in one
-orchestration run's approval covers that run's merges only, under the same
-safeguards.
+approval, which covers that run's merges only, under the same safeguards.
 
 ## Project-selected policies
 

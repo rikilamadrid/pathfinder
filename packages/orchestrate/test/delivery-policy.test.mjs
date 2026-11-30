@@ -82,6 +82,10 @@ describe("delivery policy: the default is manual", () => {
     ["grant in a code fence", "<!-- pathfinder:delivery-policy autonomous-merge -->\n\n## Authorization\n\n```\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n```\n"],
     ["grantor TBD.", granted("autonomous-merge").replace("the maintainer", "TBD.")],
     ["grantor dash", granted("autonomous-merge").replace("the maintainer", "-")],
+    ["comment opened mid-line", "# P\n\nnote <!--\n<!-- pathfinder:delivery-policy autonomous-merge -->\n-->\n\n## Authorization\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
+    ["marker in an indented code block", "# P\n\n    <!-- pathfinder:delivery-policy autonomous-merge -->\n\n## Authorization\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
+    ["unclosed fence", `${granted("autonomous-merge")}\n\`\`\`\nexample\n`],
+    ["unclosed comment", `${granted("autonomous-merge")}\n<!-- draft\n`],
     ["grantor nobody", granted("autonomous-merge").replace("the maintainer", "nobody")],
   ];
   for (const [name, content] of manualCases) {

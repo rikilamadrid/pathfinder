@@ -121,7 +121,7 @@ safeguards.
 Only the human sets or widens the policy. A change to the policy file, to this
 rule, or to anything that reads or enforces it is never merged autonomously:
 before a merge without asking,
-`git diff --name-only <base>...<head> -- context/delivery-policy.md context/ai-interaction.md skills/ticket/SKILL.md skills/ticket/actions/complete.md skills/orchestrate/SKILL.md skills/orchestrate/actions/integrate.md skills/orchestrate/actions/start.md skills/orchestrate/engine/delivery-policy.mjs roles/integrator.md roles/orchestrator.md CLAUDE.md AGENTS.md`
+`git diff --name-only <base>...<head> -- context/delivery-policy.md context/ai-interaction.md skills/ticket/SKILL.md skills/ticket/actions/complete.md skills/orchestrate/SKILL.md skills/orchestrate/actions/integrate.md skills/orchestrate/actions/start.md skills/orchestrate/engine/delivery-policy.mjs roles/integrator.md roles/orchestrator.md CLAUDE.md AGENTS.md templates/delivery-policy.template.md packages/create-pathfinder/src/kit.mjs .github/scripts/validate-kit.py`
 must print nothing. Neither execution mode changes this reading, and in
 human-in-the-loop mode the human still invokes every action.
 
