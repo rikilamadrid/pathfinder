@@ -137,6 +137,13 @@ describe("neverShips", () => {
     assert.equal(neverShips("context/history.md"), true);
   });
 
+  it("matches this repository's own delivery policy, never its template", () => {
+    // A recorded grant of authority to merge or release belongs to the one
+    // project that gave it. Every adopter starts with no file, which is manual.
+    assert.equal(neverShips("context/delivery-policy.md"), true);
+    assert.equal(neverShips("templates/delivery-policy.template.md"), false);
+  });
+
   it("does not match a history.md living anywhere else", () => {
     // The template is what a destination project's own history is created
     // from, so it has to keep shipping. The rest are files a project wrote.

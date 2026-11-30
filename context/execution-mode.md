@@ -6,7 +6,8 @@
 Pathfinder runs this project in **orchestrator** mode: an orchestrator
 coordinates several dependency-safe ticket workers at once, each in its own
 Git worktree on its own branch, and surfaces only the human gates that need
-a person. Approval, acceptance, merge, and release stay the human's.
+a person. Approval, acceptance, merge, and release stay the human's, except
+what a human-recorded `context/delivery-policy.md` delegates.
 
 The marker line above is the value Pathfinder reads; the rest of this file is
 for people. The two valid values are `human-in-the-loop` and `orchestrator`.

@@ -188,7 +188,8 @@ Roles do not grant authority. They only narrow what the current AI session is
 responsible for.
 
 The human coordinates in human-in-the-loop mode and keeps approval, acceptance,
-merge, and release authority in both modes.
+merge, and release authority in both modes, unless `context/delivery-policy.md`
+delegates merge or release.
 
 [Learn about roles](/guides/roles/).
 

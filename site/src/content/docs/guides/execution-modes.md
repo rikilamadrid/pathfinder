@@ -14,10 +14,12 @@ gates that need you.
 | `orchestrator` | The orchestrator coordinates the approved dependency graph | One active ticket per isolated worker |
 
 Both run the same [`ticket`](/skills/ticket/) lifecycle. Both keep approval,
-acceptance, merge, and release with the human. Orchestration adds isolation,
+acceptance, merge, and release with the human, except what the human delegates
+in a recorded delivery policy. Orchestration adds isolation,
 dependency-aware scheduling, and fewer unnecessary interruptions. It does not
-add a daemon, broker, queue, database, or server. It does not merge automatically,
-bypass review, or launch unlimited agents.
+add a daemon, broker, queue, database, or server. It does not merge automatically
+unless you record a [delivery policy](/concepts/human-approval/#delegating-merge-and-release)
+that says so, and it never bypasses review or launches unlimited agents.
 
 ## Choose at installation, change deliberately
 
@@ -103,7 +105,19 @@ The plan shows each selected ticket, estimate, role, model, effort, and proposed
 worker/worktree assignment before asking for one scoped approval. That approval
 covers execution, claims, ticket-branch commits and pushes, draft PRs, and
 tracker writes as tickets in scope become eligible. It does not grant merge
-approval unless you explicitly include standing merge authorization. The worker
+approval unless you explicitly include standing merge authorization, or the
+project's recorded [delivery policy](/concepts/human-approval/#delegating-merge-and-release)
+delegates it.
+
+The two differ in how long they last, not in what they allow. A standing merge
+authorization is said in the session and covers that run only; it ends with the
+run and is not read by the next session. A delivery policy is a committed file on
+the default branch and holds until a human changes it. A merge made under either
+meets the same safeguards: independent Tester PASS and green required CI at the
+exact head, one merge at a time, a privacy check of the diff, no change to
+`context/delivery-policy.md` in the pull request, and every operation the policy
+always asks about still asks. A standing authorization covers merges only, never
+a release, and never widens a recorded policy. The worker
 limit defaults to three and can be lowered or raised explicitly.
 
 A claim creates a linked worktree at `.pathfinder/worktrees/<key>` and a separate
@@ -265,7 +279,7 @@ overlap, divergence, `git merge-tree` conflict evidence, review, and CI.
 
 | Integration result | Next step |
 | --- | --- |
-| `candidate` | Present the merge under the human's approval policy |
+| `candidate` | Present the merge for approval, or merge it under the recorded delivery policy |
 | `behind` | Resume the existing developer to update onto the default branch and rerun verification |
 | `conflict` | Serialize the conflicting work and return it to its developer for resolution |
 

@@ -118,7 +118,7 @@ describe("committed snapshot packaging", () => {
       assert.equal(contents.has(`package/${path}`), !neverShips(path), path);
     }
     for (const path of paths) assert.equal(contents.has(`package/${path.replace(`${PACKAGE}/`, "")}`), false, path);
-    for (const path of ["context/tracker.md", "context/current-ticket.md", "context/current-feature.md", "context/handoff.md", "context/history.md", "context/execution-mode.md", "context/improvement-ledger.md"])
+    for (const path of ["context/tracker.md", "context/current-ticket.md", "context/current-feature.md", "context/handoff.md", "context/history.md", "context/execution-mode.md", "context/improvement-ledger.md", "context/delivery-policy.md"])
       assert.equal(contents.has(`package/${path}`), false, path);
     for (const entry of COPY_LIST) assert.equal(existsSync(join(root, PACKAGE, entry)), false, "no source staging");
     // Compare a pristine direct npm pack of the same fixture's committed tree.

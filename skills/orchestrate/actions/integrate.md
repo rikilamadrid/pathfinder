@@ -89,14 +89,36 @@ The engine is `node skills/orchestrate/engine/bin/orchestrate.mjs`, written
    Never resolve a conflict as integrator. If the worker cannot resolve within
    scope, open its exact human gate and let other workers continue.
 5. Present this ticket's PR link, tester/CI evidence, overlap, and current
-   `candidate` check. Ask for the human's approval of this ticket's acceptance
-   and merge unless that exact approval already exists and its stated
-   conditions are satisfied. Approval of a run alone never approves merging.
-   Without approval, stop this ticket here without merging or releasing.
+   `candidate` check. Read the delivery policy from the fetched remote default
+   branch, as `skills/ticket/SKILL.md` §Delivery policy defines:
+   `node skills/orchestrate/engine/delivery-policy.mjs --ref origin/<default-branch> --json`,
+   run from the default-branch checkout, never from the ticket's worktree.
+   Under `manual` — also no file or an unclear one, which the reader reports
+   as `manual` — ask for the human's approval of this ticket's acceptance and
+   merge unless that exact approval already exists and its stated conditions
+   are satisfied. Under `autonomous-merge` or `autonomous-delivery`, the
+   recorded grant stands in for that acceptance and merge approval only when every safeguard in
+   that section holds at this head — step 2's independent PASS, green required
+   CI (`gh pr checks <pr> --required` exits 0) and Evidence Judge `continue`,
+   step 3's `candidate`, a privacy check of the whole diff and PR body as that
+   section describes, no gated operation, and no change to the policy file or to the files that read or enforce it (the
+   `git diff --name-only` check in that section prints nothing) — and this session is the only one merging. Anything short of that
+   asks, as under `manual`. A standing merge authorization the human gave for
+   this run meets the same safeguards and the same always-ask list; it ends
+   with the run and never widens what a recorded policy allows. Before merging,
+   close every PR this ticket supersedes with a comment naming this PR and why,
+   never silently. Approval of a run alone never approves merging. Without approval,
+   stop this ticket here without merging or releasing.
 6. Immediately before merging, refresh the default branch, PR head, CI and
    check. If either commit ID differs from the presented evidence, restart the
-   checks from step 2, Evidence Judge included. Merge only the approved current head, through the project's merge
-   workflow (Pathfinder uses squash merge). Do not let the forge delete a local
+   checks from step 2, Evidence Judge included. A merge under the delivery
+   policy re-reads it after this refresh; anything but the policy relied on at
+   step 5 asks. Merge only the current head
+   approved, or authorised by the delivery policy at step 5, through the
+   project's merge workflow (Pathfinder uses squash merge), never by bypassing branch
+   protection or a required check. A merge made under the delivery policy
+   records on the PR the policy, its grant, the merged head SHA and the
+   evidence relied on. Do not let the forge delete a local
    branch/worktree: cleanup belongs to `release`. A rejected/failed merge
    preserves everything and is reported, never treated as completion.
 7. Synchronize the default branch after successful merge. Run
@@ -105,6 +127,10 @@ The engine is `node skills/orchestrate/engine/bin/orchestrate.mjs`, written
    A forge auto-close is not the entire completion transition: remove any
    obsolete status label, and record the PR/merge and verification evidence
    compactly in the ticket. If completion fails, keep the claim for retry.
+   Its release and deployment steps follow the same delivery policy: only
+   `autonomous-delivery` lets them proceed without asking, and then only under
+   that section's release safeguards (the CI-passed merged commit, new versions
+   and tags only, verified at the destination).
 8. With no session still using the worktree, `orchestrate release <key>` removes
    the worktree, merged branch, and claim ref. It accepts ancestry or Git tree
    evidence of squash inclusion. It never guesses from a closed issue alone.

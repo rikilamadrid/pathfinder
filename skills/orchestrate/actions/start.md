@@ -80,8 +80,12 @@ the approval scope. Then ask the human one question: approve this run as scoped?
   checkpoint records `Repair rounds`, and `stage --advance` opens the human
   gate itself instead of a third repair round, or of one on an unknown count
   (§4 step 5).
-- The approval does not cover merging. Each merge is presented separately, under
-  the project's merge policy.
+- The approval does not cover merging unless the human explicitly includes a
+  standing merge authorization in it. Otherwise each merge is presented
+  separately, under the project's merge policy and recorded delivery policy. A
+  standing merge authorization ends with this run, covers merges only, never
+  widens a recorded policy, and meets every safeguard in
+  `skills/ticket/SKILL.md` §Delivery policy.
 - If the human declines or narrows the scope, stop or re-plan with the narrower
   scope. Never claim before this answer.
 

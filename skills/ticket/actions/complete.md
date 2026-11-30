@@ -21,7 +21,15 @@ that the project's documented workflow gates is still asked for.
 1. Run the project's required final checks.
 2. Follow the documented Git, merge, version, release, and deployment workflow.
    Ask for approval where it requires it. If that workflow is undocumented or
-   `TBD`, stop and ask rather than choosing one.
+   `TBD`, stop and ask rather than choosing one. Read the delivery policy as
+   `skills/ticket/SKILL.md` §Delivery policy defines, at this step: `manual`
+   (also no file or an unclear one) asks for every merge, release, and
+   deployment exactly as before. Under `autonomous-merge` the merge, and under
+   `autonomous-delivery` also the documented release and deployment, proceed
+   without asking only when every safeguard there holds and no operation it
+   always gates is involved; otherwise ask. After an unasked release or
+   deployment, verify it reached its destination before reporting completion,
+   and record the policy and evidence as that section requires.
 3. Mark the ticket `Complete` in the store, closing it where the store has a
    closed state. `skills/ticket/store.md` says how that store is written.
 4. Derive the parent Feature's status: when every ticket of that Feature is
