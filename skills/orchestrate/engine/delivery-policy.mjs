@@ -70,7 +70,8 @@ function liveLines(raw) {
       if (line.includes("-->")) comment = false;
       continue;
     }
-    if (/^( {4}|\t)/.test(original) && line !== "") continue;   // indented code block
+    // An indented code block is not the policy; an indented list item (a nested bullet) still is.
+    if (/^( {4}|\t)/.test(original) && line !== "" && !/^[-*+]\s/.test(line)) continue;
     const opens = FENCE.exec(line);
     if (opens) {
       fence = opens[1];

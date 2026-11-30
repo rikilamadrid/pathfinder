@@ -118,6 +118,11 @@ describe("delivery policy: an authorised delegation", () => {
     assert.equal(reading.grantedOn, "2026-01-31");
   });
 
+  it("keeps nested always-ask bullets", () => {
+    const reading = readDeliveryPolicy(granted("autonomous-merge", "\n## Also requires human approval\n\n- deployments\n    - to production\n"));
+    assert.deepEqual(reading.alsoAsk, ["deployments", "to production"]);
+  });
+
   it("reads the project's additional always-ask items", () => {
     const reading = readDeliveryPolicy(granted("autonomous-delivery", "\n## Also requires human approval\n\n- dependency major upgrades\n- None\n- schema migrations\n\n## Notes\n\n- not an item\n"));
     assert.deepEqual(reading.alsoAsk, ["dependency major upgrades", "schema migrations"]);
