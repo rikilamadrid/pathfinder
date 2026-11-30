@@ -20,7 +20,11 @@
  * must not be able to grant itself the authority to merge. `--ref <ref>` reads
  * the file as committed at that ref.
  *
- *     node skills/orchestrate/engine/delivery-policy.mjs [--root <dir>] [--ref <ref>] [--json]
+ *     node skills/orchestrate/engine/delivery-policy.mjs --ref <ref> [--root <dir>] [--json]
+ *
+ * The command requires `--ref`, normally `origin/<default-branch>` after a
+ * fetch, so it is never answered from a ticket worktree's own copy. A date in
+ * `Granted on:` after today is not a grant.
  */
 
 import { execFileSync } from "node:child_process";
@@ -40,11 +44,12 @@ const ALSO_ASK = /^##\s+Also requires human approval\s*$/i;
 const PLACEHOLDER = /^(`?)(?:TBD|None|N\/A|\[.*\]|<.*>)?\1$/i;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-function validDate(value) {
+function validDate(value, today) {
   const match = ISO_DATE.exec(value);
   if (!match) return false;
   const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
-  return date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() === Number(match[2]) - 1 && date.getUTCDate() === Number(match[3]);
+  const real = date.getUTCFullYear() === Number(match[1]) && date.getUTCMonth() === Number(match[2]) - 1 && date.getUTCDate() === Number(match[3]);
+  return real && value <= today;
 }
 
 const strip = (value) => value.trim().replace(/^`(.*)`$/, "$1").trim();
@@ -60,7 +65,7 @@ function manual(present, recorded, problem, extra = {}) {
  *   `policy` is the effective policy; `problem` names why a recorded value
  *   was not honoured, and is null when there is nothing to report.
  */
-export function readDeliveryPolicy(content) {
+export function readDeliveryPolicy(content, { today = new Date().toISOString().slice(0, 10) } = {}) {
   if (content === null || content === undefined) return manual(false, null, null);
   const lines = String(content).split(/\r?\n/).map((line) => line.trim());
 
@@ -77,7 +82,7 @@ export function readDeliveryPolicy(content) {
   const by = lines.map((line) => GRANTED_BY.exec(line)).filter(Boolean).map((m) => strip(m[1]));
   const on = lines.map((line) => GRANTED_ON.exec(line)).filter(Boolean).map((m) => strip(m[1]));
   const grantedBy = by.length === 1 && !PLACEHOLDER.test(by[0]) ? by[0] : null;
-  const grantedOn = on.length === 1 && validDate(on[0]) ? on[0] : null;
+  const grantedOn = on.length === 1 && validDate(on[0], today) ? on[0] : null;
 
   const alsoAsk = [];
   const start = lines.findIndex((line) => ALSO_ASK.test(line));
@@ -96,7 +101,7 @@ export function readDeliveryPolicy(content) {
     return manual(true, recorded, `\`${recorded}\` is recorded with more than one Granted by or Granted on line, so who granted it is ambiguous`, { alsoAsk });
   }
   if (!grantedBy || !grantedOn) {
-    return manual(true, recorded, `\`${recorded}\` is recorded without a \`Granted by:\` name and a \`Granted on:\` YYYY-MM-DD date, so it is not authorised`, { alsoAsk });
+    return manual(true, recorded, `\`${recorded}\` is recorded without a \`Granted by:\` name and a \`Granted on:\` YYYY-MM-DD date no later than today, so it is not authorised`, { alsoAsk });
   }
   return { present: true, recorded, policy: recorded, grantedBy, grantedOn, alsoAsk, problem: null };
 }
@@ -147,9 +152,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     else if (args[i] === "--root" && args[i + 1]) root = resolve(args[(i += 1)]);
     else if (args[i] === "--ref" && args[i + 1]) ref = args[(i += 1)];
     else {
-      console.error("usage: delivery-policy.mjs [--root <dir>] [--ref <ref>] [--json]");
+      console.error("usage: delivery-policy.mjs --ref <ref> [--root <dir>] [--json]");
       process.exit(2);
     }
+  }
+  if (!ref) {
+    console.error("delivery-policy: --ref <ref> is required, normally origin/<default-branch> after a fetch; a working tree may be a ticket branch");
+    process.exit(2);
   }
   const reading = readDeliveryPolicyFile(root, { ref });
   console.log(json ? JSON.stringify(reading, null, 2) : describeDeliveryPolicy(reading));

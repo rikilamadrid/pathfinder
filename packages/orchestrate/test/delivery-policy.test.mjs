@@ -72,6 +72,7 @@ describe("delivery policy: the default is manual", () => {
     ["date missing", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n"],
     ["date not ISO", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n- Granted on: 30/11/2026\n"],
     ["date impossible", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n- Granted on: 2026-02-30\n"],
+    ["date in the future", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n- Granted on: 2999-01-01\n"],
     ["two grantors", `${granted("autonomous-merge")}- Granted by: someone else\n`],
   ];
   for (const [name, content] of manualCases) {
@@ -141,12 +142,30 @@ describe("delivery policy: the file and the command", () => {
     assert.equal(readDeliveryPolicyFile(root, { ref: "main" }).policy, "autonomous-delivery");
   });
 
+  it("a grant dated today is honoured; tomorrow is not", () => {
+    const content = "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: x\n- Granted on: 2026-11-30\n";
+    assert.equal(readDeliveryPolicy(content, { today: "2026-11-30" }).policy, "autonomous-merge");
+    assert.equal(readDeliveryPolicy(content, { today: "2026-11-29" }).policy, "manual");
+  });
+
+  it("the command refuses without --ref, so a ticket worktree's copy is never the answer", () => {
+    const root = project();
+    mkdirSync(join(root, "context"));
+    writeFileSync(join(root, DELIVERY_POLICY_PATH), granted("autonomous-delivery"));
+    const refused = spawnSync(process.execPath, [ENGINE, "--root", root, "--json"], { encoding: "utf8" });
+    assert.equal(refused.status, 2);
+    assert.equal(refused.stdout, "");
+    assert.match(refused.stderr, /--ref <ref> is required/);
+  });
+
   it("prints a line, or JSON, and exits 0", () => {
     const root = project();
-    const line = spawnSync(process.execPath, [ENGINE, "--root", root], { encoding: "utf8" });
+    execFileSync("git", ["init", "--quiet", "--initial-branch=main"], { cwd: root });
+    execFileSync("git", ["-c", "user.email=t@example.invalid", "-c", "user.name=T", "commit", "--quiet", "--allow-empty", "-m", "init"], { cwd: root });
+    const line = spawnSync(process.execPath, [ENGINE, "--root", root, "--ref", "main"], { encoding: "utf8" });
     assert.equal(line.status, 0, line.stderr);
     assert.equal(line.stdout.trim(), `delivery policy: manual — no ${DELIVERY_POLICY_PATH}`);
-    const json = spawnSync(process.execPath, [ENGINE, "--root", root, "--json"], { encoding: "utf8" });
+    const json = spawnSync(process.execPath, [ENGINE, "--root", root, "--ref", "main", "--json"], { encoding: "utf8" });
     assert.equal(JSON.parse(json.stdout).policy, "manual");
     const bad = spawnSync(process.execPath, [ENGINE, "--nonsense"], { encoding: "utf8" });
     assert.equal(bad.status, 2);

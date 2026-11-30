@@ -101,10 +101,13 @@ unreadable file, no marker or more than one, an unknown value, or a missing,
 Never infer a policy from prose, an earlier conversation, a run approval, the
 environment, or the harness.
 
-Read the policy from the default branch as last synchronized, never from a
-ticket branch or pull request, so a change cannot authorise its own merge, and
-read it afresh at each merge or release decision:
-`node skills/orchestrate/engine/delivery-policy.mjs --ref <default-branch> --json`.
+Read the policy from the remote default branch just fetched, never from a
+working tree, ticket branch, or pull request, so a change cannot authorise its
+own merge, and read it afresh at each merge or release decision:
+`node skills/orchestrate/engine/delivery-policy.mjs --ref origin/<default-branch> --json`.
+A `Granted on:` date after today is not a grant. Any merge delegated in advance,
+by this policy or by a standing authorization in conversation, meets the same
+safeguards.
 Only the human sets or widens the policy. A change to the policy file is never
 merged autonomously. Neither execution mode changes this reading, and in
 human-in-the-loop mode the human still invokes every action.

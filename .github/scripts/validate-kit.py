@@ -955,7 +955,7 @@ def check_no_junk_tracked() -> None:
     into destination projects by the installer before that was caught. This
     makes the invariant enforced rather than merely intended.
     """
-    junk = ("*.DS_Store", "Thumbs.db", "._*", "__MACOSX")
+    junk = ("*.DS_Store", "Thumbs.db", "._*", "__MACOSX", "__pycache__", "*.pyc")
     try:
         result = subprocess.run(
             ["git", "ls-files", "--", *junk],

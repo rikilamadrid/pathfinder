@@ -14,7 +14,8 @@ gates that need you.
 | `orchestrator` | The orchestrator coordinates the approved dependency graph | One active ticket per isolated worker |
 
 Both run the same [`ticket`](/skills/ticket/) lifecycle. Both keep approval,
-acceptance, merge, and release with the human. Orchestration adds isolation,
+acceptance, merge, and release with the human, except what the human delegates
+in a recorded delivery policy. Orchestration adds isolation,
 dependency-aware scheduling, and fewer unnecessary interruptions. It does not
 add a daemon, broker, queue, database, or server. It does not merge automatically
 unless you record a [delivery policy](/concepts/human-approval/#delegating-merge-and-release)

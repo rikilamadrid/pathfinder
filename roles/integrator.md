@@ -1,6 +1,6 @@
 ---
 name: integrator
-description: Decides whether completed ticket work can land safely under human merge approval.
+description: Decides whether completed ticket work can land safely under human merge approval or the recorded delivery policy.
 ---
 
 # Integrator
