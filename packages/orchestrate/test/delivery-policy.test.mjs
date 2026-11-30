@@ -86,6 +86,7 @@ describe("delivery policy: the default is manual", () => {
     ["marker in an indented code block", "# P\n\n    <!-- pathfinder:delivery-policy autonomous-merge -->\n\n## Authorization\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
     ["unclosed fence", `${granted("autonomous-merge")}\n\`\`\`\nexample\n`],
     ["unclosed comment", `${granted("autonomous-merge")}\n<!-- draft\n`],
+    ["second comment left open on a line", "# P\n\n<!-- a --> <!-- b\n<!-- pathfinder:delivery-policy autonomous-merge -->\n-->\n\n## Authorization\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
     ["grantor nobody", granted("autonomous-merge").replace("the maintainer", "nobody")],
   ];
   for (const [name, content] of manualCases) {
@@ -119,8 +120,8 @@ describe("delivery policy: an authorised delegation", () => {
   });
 
   it("keeps nested always-ask bullets", () => {
-    const reading = readDeliveryPolicy(granted("autonomous-merge", "\n## Also requires human approval\n\n- deployments\n    - to production\n"));
-    assert.deepEqual(reading.alsoAsk, ["deployments", "to production"]);
+    const reading = readDeliveryPolicy(granted("autonomous-merge", "\n## Also requires human approval\n\n- deployments\n    - to production\n\t- schema drops\n"));
+    assert.deepEqual(reading.alsoAsk, ["deployments", "to production", "schema drops"]);
   });
 
   it("reads the project's additional always-ask items", () => {

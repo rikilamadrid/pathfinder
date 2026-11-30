@@ -79,7 +79,8 @@ function liveLines(raw) {
     }
     const at = line.indexOf("<!--");
     if (at >= 0 && !(at === 0 && MARKER_LINE.test(line))) {
-      if (line.indexOf("-->", at + 4) < 0) comment = true;
+      const last = line.lastIndexOf("<!--");
+      if (line.indexOf("-->", last + 4) < 0) comment = true;   // the last comment on the line stays open
       // keep the text before a comment; a same-line comment that is not the whole line hides nothing else
       live.push(at === 0 ? "" : line);
       continue;
