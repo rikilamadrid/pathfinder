@@ -95,9 +95,10 @@ A project records how much of merging and releasing it delegates in
   deployment, and verify the delivery, without routine approval.
 
 Any value but `manual` needs a `Granted by:` line naming who granted it and a
-`Granted on:` YYYY-MM-DD line. Anything else is `manual`: no file, an
-unreadable file, no marker or more than one, an unknown value, or a missing,
-`TBD`, or duplicated grant. Report a file that was not honoured, once, and ask.
+`Granted on:` YYYY-MM-DD line, both under the file's `## Authorization`
+heading. Anything else is `manual`: no file, an unreadable file, no marker or
+more than one, an unknown value, or a missing, `TBD`, duplicated, or
+misplaced grant. Report a file that was not honoured, once, and ask.
 Never infer a policy from prose, an earlier conversation, a run approval, the
 environment, or the harness. The one other way to delegate in advance is a
 standing merge authorization the human explicitly includes in one
