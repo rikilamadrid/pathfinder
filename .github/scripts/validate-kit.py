@@ -1680,6 +1680,11 @@ def check_delivery_policy() -> None:
                 fail(canonical, rule, f"§Delivery policy does not name `{value}`")
         if "the default" not in body:
             fail(canonical, rule, "§Delivery policy does not state the default")
+        for phrase in ("whose required CI passed", "never moves",
+                       "verified at its destination"):
+            if phrase not in body:
+                fail(canonical, rule, "§Delivery policy does not state the "
+                     f"`autonomous-delivery` release safeguard \"{phrase}\"")
 
     for relative in DELIVERY_POLICY_READERS:
         path = ROOT / relative

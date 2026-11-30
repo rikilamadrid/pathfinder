@@ -126,7 +126,9 @@ The engine is `node skills/orchestrate/engine/bin/orchestrate.mjs`, written
    obsolete status label, and record the PR/merge and verification evidence
    compactly in the ticket. If completion fails, keep the claim for retry.
    Its release and deployment steps follow the same delivery policy: only
-   `autonomous-delivery` lets them proceed without asking.
+   `autonomous-delivery` lets them proceed without asking, and then only under
+   that section's release safeguards (the CI-passed merged commit, new versions
+   and tags only, verified at the destination).
 8. With no session still using the worktree, `orchestrate release <key>` removes
    the worktree, merged branch, and claim ref. It accepts ancestry or Git tree
    evidence of squash inclusion. It never guesses from a closed issue alone.

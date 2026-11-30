@@ -138,6 +138,21 @@ Every policy keeps these safeguards, and none relaxes them:
   and the evidence relied on. A failure stops and goes to the human; nothing is
   retried by weakening a check.
 
+Under `autonomous-delivery`, a release or deployment made without asking also:
+
+- follows the project's documented versioning, release, and deployment
+  workflow; an undocumented or `TBD` step asks;
+- releases exactly the merged default-branch commit whose required CI passed,
+  re-read from the forge at that moment, never a local or unmerged commit;
+- only adds a new version, tag, release, or package: it never moves, reuses,
+  deletes, or overwrites an existing one, and a version that already exists
+  stops and asks;
+- passes the privacy check above on its release notes and published artifacts;
+- is verified at its destination before it is reported: the tag resolves to
+  that commit, and the release, package, or deployment is visible and serves
+  that version. A failed or partial release or deployment stops and goes to
+  the human as it stands; it is never repaired by deleting or re-tagging.
+
 Under every policy, ask the human explicitly, for that exact operation, before:
 rewriting Git history or force-pushing; deleting data or running a destructive
 migration; deleting a branch, tag, release, or package other than a merged

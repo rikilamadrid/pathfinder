@@ -18,7 +18,10 @@
   Tester PASS and green CI at the exact head, integration is serialized,
   diffs are privacy-checked, superseded pull requests are closed with an
   explanation, and history rewrites, data deletion, security, auth, secrets,
-  CI or policy changes, and high-risk deployments still ask. New engine
+  CI or policy changes, and high-risk deployments still ask. An unasked
+  release under `autonomous-delivery` ships only the merged commit whose
+  required CI passed, only adds versions and tags (never moves or deletes
+  one), and is verified at its destination before it is reported. New engine
   reader `skills/orchestrate/engine/delivery-policy.mjs`; the installer never
   ships a `context/delivery-policy.md`; `validate-kit.py` gains a
   `delivery-policy` rule; the orchestrator-mode prose the installer writes to

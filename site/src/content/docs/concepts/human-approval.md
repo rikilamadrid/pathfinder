@@ -73,7 +73,7 @@ writing, by committing `context/delivery-policy.md` from
 | --- | --- |
 | `manual` | Nothing. Every merge, release, and deployment asks. The default. |
 | `autonomous-merge` | Merge after independent QA, passing CI, and integration checks. Releases still ask. |
-| `autonomous-delivery` | Also release, deploy where the project documents a deployment, and verify the delivery. |
+| `autonomous-delivery` | Also release, deploy where the project documents a deployment, and verify the delivery. A release ships only the merged commit whose required CI passed and only adds new versions and tags. |
 
 The reading only falls toward asking. No file, an unknown value, two markers, or a
 delegation without a named grantor and a date are all `manual`. Agents read the file
