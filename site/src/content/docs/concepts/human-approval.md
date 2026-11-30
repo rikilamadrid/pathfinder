@@ -79,7 +79,10 @@ The reading only falls toward asking. No file, an unknown value, two markers, or
 delegation without a named grantor and a date are all `manual`. Agents read the file
 from the default branch at each merge or release decision, so a pull request
 cannot grant its own merge, and a policy survives new sessions and harness changes
-because it is a committed file rather than something said in a chat.
+because it is a committed file rather than something said in a chat. A
+[standing merge authorization](/guides/execution-modes/#orchestrator) in an orchestration
+run's approval is the said-in-a-chat version: it covers merges for that run only,
+never a release, and meets every safeguard below.
 
 Some things stay on the first list under every policy: branch protection and
 required checks are never bypassed; every delegated merge needs an independent

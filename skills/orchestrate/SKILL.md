@@ -192,5 +192,7 @@ A store other than local Markdown needs one machine-readable line in
 - Human authority is unchanged: approval, acceptance, merge, and release are
   the human's in this mode exactly as in human-in-the-loop. Only a delivery
   policy the human recorded, read as `skills/ticket/SKILL.md` §Delivery policy
-  defines, lets `integrate` merge or release without asking, and only under
-  that section's safeguards. No file, or an unclear one, is `manual`.
+  defines, lets `integrate` merge or release without asking; a standing merge
+  authorization the human explicitly included in this run's approval lets it
+  merge, never release. Both hold only under that section's safeguards. No
+  file, or an unclear one, is `manual`.

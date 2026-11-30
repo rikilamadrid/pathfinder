@@ -6,7 +6,11 @@
   §Delivery policy is the one rule: no file, an unreadable or ambiguous file,
   an unknown value, or an ungranted delegation is `manual`, so existing
   projects behave exactly as before. The policy is read from the default
-  branch at each merge or release decision, never from a ticket branch. The
+  branch at each merge or release decision, never from a ticket branch or
+  working tree: the reader takes `--ref origin/<default-branch>` after a fetch
+  and treats a missing ref, or a `Granted on:` date after today, as `manual`.
+  A standing merge authorization in an orchestration run's approval covers
+  merges for that run only and meets the same safeguards. The
   `integrator` and `orchestrator` roles, `orchestrate integrate`,
   `/ticket complete`, `kickstart-pathfinder`, `context/ai-interaction.md`, and
   the agent entry files defer to it. Under every policy branch protection and
@@ -20,3 +24,7 @@
   `delivery-policy` rule; the orchestrator-mode prose the installer writes to
   `context/execution-mode.md` now names the exception. Nothing to do for a
   project that keeps `manual`.
+- **`validate-kit.py`'s `no-junk-tracked` rule now matches at every depth.**
+  Its patterns were plain pathspecs, so `__pycache__`, `Thumbs.db`, `._*` and
+  `__MACOSX` were caught only at the repository root; they are now
+  `:(glob)**/` patterns, with a test.

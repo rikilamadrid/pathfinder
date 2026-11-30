@@ -28,8 +28,7 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const DELIVERY_POLICIES = Object.freeze(["manual", "autonomous-merge", "autonomous-delivery"]);
@@ -107,31 +106,31 @@ export function readDeliveryPolicy(content, { today = new Date().toISOString().s
 }
 
 /**
- * Read the project's policy file from the working tree, or as committed at
- * `ref`. Missing is absent; anything that cannot be read is manual, reported.
+ * Read the project's policy file as committed at `ref`, normally
+ * `origin/<default-branch>` after a fetch. There is deliberately no
+ * working-tree reading: a working tree may be a ticket branch, and a ticket
+ * branch must not be able to grant its own merge. No ref, or one that does
+ * not resolve, is manual, reported; a ref without the file is absent.
  */
 export function readDeliveryPolicyFile(root, { ref = null } = {}) {
-  if (ref) {
-    try {
-      execFileSync("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], { cwd: root, stdio: "pipe" });
-    } catch {
-      return manual(true, null, `ref \`${ref}\` could not be resolved, so ${DELIVERY_POLICY_PATH} could not be read`);
-    }
-    let content;
-    try {
-      content = execFileSync("git", ["show", `${ref}:${DELIVERY_POLICY_PATH}`], { cwd: root, stdio: "pipe", encoding: "utf8" });
-    } catch {
-      return readDeliveryPolicy(null);
-    }
-    return readDeliveryPolicy(content);
+  if (typeof ref !== "string" || ref.trim() === "") {
+    return manual(false, null, `no ref was given, so ${DELIVERY_POLICY_PATH} was not read; read it at origin/<default-branch> after a fetch`);
   }
-  const path = join(root, ...DELIVERY_POLICY_PATH.split("/"));
-  if (!existsSync(path)) return readDeliveryPolicy(null);
+  if (ref.startsWith("-")) {
+    return manual(true, null, `ref \`${ref}\` looks like an option, so ${DELIVERY_POLICY_PATH} was not read`);
+  }
   try {
-    return readDeliveryPolicy(readFileSync(path, "utf8"));
+    execFileSync("git", ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`], { cwd: root, stdio: "pipe" });
   } catch {
-    return manual(true, null, `${DELIVERY_POLICY_PATH} exists but could not be read`);
+    return manual(true, null, `ref \`${ref}\` could not be resolved, so ${DELIVERY_POLICY_PATH} could not be read`);
   }
+  let content;
+  try {
+    content = execFileSync("git", ["show", `${ref}:${DELIVERY_POLICY_PATH}`], { cwd: root, stdio: "pipe", encoding: "utf8" });
+  } catch {
+    return readDeliveryPolicy(null);
+  }
+  return readDeliveryPolicy(content);
 }
 
 /** One line for a human: the effective policy, and why if it differs from the file. */

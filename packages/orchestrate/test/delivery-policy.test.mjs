@@ -112,12 +112,18 @@ describe("delivery policy: an authorised delegation", () => {
 });
 
 describe("delivery policy: the file and the command", () => {
-  it("reads the working tree, and a missing file is manual", () => {
+  it("never reads the working tree: without a ref it is manual, and says why", () => {
     const root = project();
-    assert.equal(readDeliveryPolicyFile(root).policy, "manual");
     mkdirSync(join(root, "context"));
-    writeFileSync(join(root, DELIVERY_POLICY_PATH), granted("autonomous-merge"));
-    assert.equal(readDeliveryPolicyFile(root).policy, "autonomous-merge");
+    writeFileSync(join(root, DELIVERY_POLICY_PATH), granted("autonomous-delivery"));
+    for (const options of [undefined, {}, { ref: null }, { ref: "" }, { ref: "  " }]) {
+      const reading = readDeliveryPolicyFile(root, options);
+      assert.equal(reading.policy, "manual");
+      assert.match(reading.problem, /no ref was given/);
+    }
+    const option = readDeliveryPolicyFile(root, { ref: "--output=x" });
+    assert.equal(option.policy, "manual");
+    assert.match(option.problem, /looks like an option/);
   });
 
   it("--ref reads the committed default branch, not the working tree", () => {

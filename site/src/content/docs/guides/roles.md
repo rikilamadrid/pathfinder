@@ -44,7 +44,8 @@ Planner → approved Features and tickets
 
 The human is not a role on that line. Approval, acceptance, merge, and release
 are human decisions that sit *outside* the role system entirely, which is why
-there is no file to name for them.
+there is no file to name for them. Merge and release stay the human's unless
+`context/delivery-policy.md` delegates them, and only the human writes that file.
 
 Those arrows are the one thing on this page most likely to be misread.
 

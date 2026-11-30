@@ -98,13 +98,16 @@ The engine is `node skills/orchestrate/engine/bin/orchestrate.mjs`, written
    are satisfied. Under `autonomous-merge` or `autonomous-delivery`, the
    recorded grant stands in for that approval only when every safeguard in
    that section holds at this head — step 2's independent PASS, green required
-   CI and Evidence Judge `continue`, step 3's `candidate`, a privacy check of
-   the diff and PR, no gated operation, and no change to the policy file
+   CI (`gh pr checks <pr> --required` exits 0) and Evidence Judge `continue`,
+   step 3's `candidate`, a privacy check of the whole diff and PR body as that
+   section describes, no gated operation, and no change to the policy file
    (`git diff --name-only <base>...<head> -- context/delivery-policy.md` is
    empty) — and this session is the only one merging. Anything short of that
-   asks, as under `manual`; a standing merge authorization meets the same
-   safeguards. A PR this ticket supersedes is closed with a comment naming
-   this PR and why. Approval of a run alone never approves merging. Without approval,
+   asks, as under `manual`. A standing merge authorization the human gave for
+   this run meets the same safeguards and the same always-ask list; it ends
+   with the run and never widens what a recorded policy allows. Before merging,
+   close every PR this ticket supersedes with a comment naming this PR and why,
+   never silently. Approval of a run alone never approves merging. Without approval,
    stop this ticket here without merging or releasing.
 6. Immediately before merging, refresh the default branch, PR head, CI and
    check. If either commit ID differs from the presented evidence, restart the

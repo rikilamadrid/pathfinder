@@ -954,8 +954,15 @@ def check_no_junk_tracked() -> None:
     single `git add -f` defeats it, and `skills/.DS_Store` was quietly copied
     into destination projects by the installer before that was caught. This
     makes the invariant enforced rather than merely intended.
+
+    Every pattern is a `:(glob)` pathspec rooted at `**/`. A plain pathspec
+    such as `__pycache__` matches only at the repository root, which is how
+    compiled bytecode under `.github/**/__pycache__/` was once tracked
+    unnoticed.
     """
-    junk = ("*.DS_Store", "Thumbs.db", "._*", "__MACOSX", "__pycache__", "*.pyc")
+    junk = tuple(f":(glob)**/{pattern}" for pattern in (
+        ".DS_Store", "Thumbs.db", "._*", "__MACOSX/**", "__pycache__/**", "*.pyc",
+    ))
     try:
         result = subprocess.run(
             ["git", "ls-files", "--", *junk],

@@ -109,21 +109,28 @@ A `Granted on:` date after today is not a grant. Any merge delegated in advance,
 by this policy or by a standing authorization in conversation, meets the same
 safeguards.
 Only the human sets or widens the policy. A change to the policy file is never
-merged autonomously. Neither execution mode changes this reading, and in
+merged autonomously: before a merge without asking,
+`git diff --name-only <base>...<head> -- context/delivery-policy.md` must print
+nothing. Neither execution mode changes this reading, and in
 human-in-the-loop mode the human still invokes every action.
 
 Every policy keeps these safeguards, and none relaxes them:
 
 - Respect branch protection and required checks: no admin, forced, or bypassed
   merge, no disabling a check or protection, no force-push to the default
-  branch, and no merge while a required check is pending, failing, or skipped.
+  branch, and no merge while a required check is pending, failing, or skipped
+  (on GitHub, `gh pr checks <pr> --required` exits 0 at the head to merge).
 - Independent QA: a Tester PASS from a session other than the implementer's,
   at the pull request's exact current head.
 - Passing checks: the project's final checks and required CI green at that head.
 - Serialized integration with one owner: one merge at a time, by the session
   that owns integration; re-check every other candidate after each merge.
 - Privacy: the diff, pull request, commits, and release notes carry no secrets,
-  credentials, tokens, or personal data. Anything found stops delivery.
+  credentials, tokens, or personal data. Read the whole diff
+  (`git diff <base>...<head>`) and the pull request body, and search both for
+  personal absolute paths, emails, and key-shaped strings, for example
+  `git diff <base>...<head> | grep -nE '/(Users|home)/[^/]+/|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}'`.
+  Anything found stops delivery.
 - Superseded pull requests are closed with a comment naming what superseded
   them and why, never silently.
 - Each merge, release, or deployment made without asking records on its pull

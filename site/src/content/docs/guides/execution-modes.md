@@ -107,7 +107,17 @@ covers execution, claims, ticket-branch commits and pushes, draft PRs, and
 tracker writes as tickets in scope become eligible. It does not grant merge
 approval unless you explicitly include standing merge authorization, or the
 project's recorded [delivery policy](/concepts/human-approval/#delegating-merge-and-release)
-delegates it. The worker
+delegates it.
+
+The two differ in how long they last, not in what they allow. A standing merge
+authorization is said in the session and covers that run only; it ends with the
+run and is not read by the next session. A delivery policy is a committed file on
+the default branch and holds until a human changes it. A merge made under either
+meets the same safeguards: independent Tester PASS and green required CI at the
+exact head, one merge at a time, a privacy check of the diff, no change to
+`context/delivery-policy.md` in the pull request, and every operation the policy
+always asks about still asks. A standing authorization covers merges only, never
+a release, and never widens a recorded policy. The worker
 limit defaults to three and can be lowered or raised explicitly.
 
 A claim creates a linked worktree at `.pathfinder/worktrees/<key>` and a separate
