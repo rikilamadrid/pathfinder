@@ -1,0 +1,154 @@
+/**
+ * The delivery policy reader. Every reading that is not an exact, authorised
+ * delegation must come back `manual`: the default is what keeps an adopter
+ * who never wrote the file exactly where they were.
+ */
+
+import { strict as assert } from "node:assert";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import {
+  DEFAULT_DELIVERY_POLICY,
+  DELIVERY_POLICIES,
+  DELIVERY_POLICY_PATH,
+  describeDeliveryPolicy,
+  readDeliveryPolicy,
+  readDeliveryPolicyFile,
+} from "../../../skills/orchestrate/engine/delivery-policy.mjs";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const KIT = join(HERE, "..", "..", "..");
+const ENGINE = join(KIT, "skills", "orchestrate", "engine", "delivery-policy.mjs");
+const TEMPLATE = join(KIT, "templates", "delivery-policy.template.md");
+
+const granted = (value, extra = "") =>
+  `# Delivery Policy\n\n<!-- pathfinder:delivery-policy ${value} -->\n\n## Authorization\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n${extra}`;
+
+const scratch = [];
+after(() => { for (const dir of scratch) rmSync(dir, { recursive: true, force: true }); });
+function project() {
+  const dir = mkdtempSync(join(tmpdir(), "pathfinder-delivery-policy-"));
+  scratch.push(dir);
+  return dir;
+}
+
+describe("delivery policy: the default is manual", () => {
+  it("names three policies and defaults to manual", () => {
+    assert.deepEqual([...DELIVERY_POLICIES], ["manual", "autonomous-merge", "autonomous-delivery"]);
+    assert.equal(DEFAULT_DELIVERY_POLICY, "manual");
+    assert.equal(DELIVERY_POLICY_PATH, "context/delivery-policy.md");
+  });
+
+  it("no file is manual with nothing to report", () => {
+    const reading = readDeliveryPolicy(null);
+    assert.equal(reading.present, false);
+    assert.equal(reading.policy, "manual");
+    assert.equal(reading.problem, null);
+  });
+
+  it("the shipped template records manual", () => {
+    const reading = readDeliveryPolicy(readFileSync(TEMPLATE, "utf8"));
+    assert.equal(reading.recorded, "manual");
+    assert.equal(reading.policy, "manual");
+    assert.equal(reading.problem, null);
+  });
+
+  const manualCases = [
+    ["empty file", ""],
+    ["prose only", "# Delivery Policy\n\nWe merge autonomously.\n"],
+    ["unknown value", granted("autopilot")],
+    ["malformed marker", "<!-- pathfinder:delivery-policy autonomous-merge\n- Granted by: x\n- Granted on: 2026-11-30\n"],
+    ["two markers", `${granted("autonomous-merge")}\n<!-- pathfinder:delivery-policy autonomous-delivery -->\n`],
+    ["two identical markers", `${granted("autonomous-merge")}\n<!-- pathfinder:delivery-policy autonomous-merge -->\n`],
+    ["marker quoted inline", "Set `<!-- pathfinder:delivery-policy autonomous-merge -->` to opt in.\n- Granted by: x\n- Granted on: 2026-11-30\n"],
+    ["no grant", "<!-- pathfinder:delivery-policy autonomous-merge -->\n"],
+    ["grantor TBD", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: TBD\n- Granted on: 2026-11-30\n"],
+    ["grantor placeholder", "<!-- pathfinder:delivery-policy autonomous-delivery -->\n- Granted by: `[name]`\n- Granted on: 2026-11-30\n"],
+    ["date missing", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n"],
+    ["date not ISO", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n- Granted on: 30/11/2026\n"],
+    ["date impossible", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n- Granted on: 2026-02-30\n"],
+    ["two grantors", `${granted("autonomous-merge")}- Granted by: someone else\n`],
+  ];
+  for (const [name, content] of manualCases) {
+    it(`${name} is manual, and says why`, () => {
+      const reading = readDeliveryPolicy(content);
+      assert.equal(reading.policy, "manual");
+      assert.equal(reading.present, true);
+      assert.ok(reading.problem, "a reading that was not honoured names its problem");
+      assert.match(describeDeliveryPolicy(reading), /treated as manual/);
+    });
+  }
+});
+
+describe("delivery policy: an authorised delegation", () => {
+  for (const value of ["autonomous-merge", "autonomous-delivery"]) {
+    it(`${value} with a grant is honoured, with who and when`, () => {
+      const reading = readDeliveryPolicy(granted(value));
+      assert.equal(reading.policy, value);
+      assert.equal(reading.grantedBy, "the maintainer");
+      assert.equal(reading.grantedOn, "2026-11-30");
+      assert.equal(reading.problem, null);
+      assert.equal(describeDeliveryPolicy(reading), `delivery policy: ${value}, granted by the maintainer on 2026-11-30 — ${DELIVERY_POLICY_PATH}`);
+    });
+  }
+
+  it("tolerates CRLF, padding, and backticked values", () => {
+    const reading = readDeliveryPolicy("# P\r\n  <!--  pathfinder:delivery-policy   autonomous-merge  -->  \r\nGranted by: `ops lead`\r\nGranted on: `2026-01-31`\r\n");
+    assert.equal(reading.policy, "autonomous-merge");
+    assert.equal(reading.grantedBy, "ops lead");
+    assert.equal(reading.grantedOn, "2026-01-31");
+  });
+
+  it("reads the project's additional always-ask items", () => {
+    const reading = readDeliveryPolicy(granted("autonomous-delivery", "\n## Also requires human approval\n\n- dependency major upgrades\n- None\n- schema migrations\n\n## Notes\n\n- not an item\n"));
+    assert.deepEqual(reading.alsoAsk, ["dependency major upgrades", "schema migrations"]);
+  });
+});
+
+describe("delivery policy: the file and the command", () => {
+  it("reads the working tree, and a missing file is manual", () => {
+    const root = project();
+    assert.equal(readDeliveryPolicyFile(root).policy, "manual");
+    mkdirSync(join(root, "context"));
+    writeFileSync(join(root, DELIVERY_POLICY_PATH), granted("autonomous-merge"));
+    assert.equal(readDeliveryPolicyFile(root).policy, "autonomous-merge");
+  });
+
+  it("--ref reads the committed default branch, not the working tree", () => {
+    const root = project();
+    const git = (...args) => execFileSync("git", args, { cwd: root, stdio: "pipe", encoding: "utf8" });
+    git("init", "--quiet", "--initial-branch=main");
+    git("config", "user.email", "test@example.invalid");
+    git("config", "user.name", "Test");
+    writeFileSync(join(root, "README.md"), "x\n");
+    git("add", ".");
+    git("commit", "--quiet", "-m", "init");
+    mkdirSync(join(root, "context"));
+    writeFileSync(join(root, DELIVERY_POLICY_PATH), granted("autonomous-delivery"));
+    // A ticket branch granting itself autonomy is not what main records.
+    assert.equal(readDeliveryPolicyFile(root, { ref: "main" }).policy, "manual");
+    assert.equal(readDeliveryPolicyFile(root, { ref: "main" }).present, false);
+    const missing = readDeliveryPolicyFile(root, { ref: "no-such-ref" });
+    assert.equal(missing.policy, "manual");
+    assert.match(missing.problem, /could not be resolved/);
+    git("add", ".");
+    git("commit", "--quiet", "-m", "grant");
+    assert.equal(readDeliveryPolicyFile(root, { ref: "main" }).policy, "autonomous-delivery");
+  });
+
+  it("prints a line, or JSON, and exits 0", () => {
+    const root = project();
+    const line = spawnSync(process.execPath, [ENGINE, "--root", root], { encoding: "utf8" });
+    assert.equal(line.status, 0, line.stderr);
+    assert.equal(line.stdout.trim(), `delivery policy: manual — no ${DELIVERY_POLICY_PATH}`);
+    const json = spawnSync(process.execPath, [ENGINE, "--root", root, "--json"], { encoding: "utf8" });
+    assert.equal(JSON.parse(json.stdout).policy, "manual");
+    const bad = spawnSync(process.execPath, [ENGINE, "--nonsense"], { encoding: "utf8" });
+    assert.equal(bad.status, 2);
+  });
+});

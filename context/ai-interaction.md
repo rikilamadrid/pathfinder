@@ -18,13 +18,18 @@ Ask before:
 - database, auth, payment, secrets, or security-sensitive changes
 - destructive commands or file deletion
 - Git history rewriting
-- commits, merges, releases, or deployments
+- commits, merges, releases, or deployments, except merges, releases, and
+  deployments that `context/delivery-policy.md` delegates, read as
+  `skills/ticket/SKILL.md` §Delivery policy defines. No file means `manual`:
+  every one asks. Its safeguards, and the operations it always gates, apply
+  under every policy.
 - adopting prototype code into production
 - writes outside the repository, such as tickets in a shared store
 - adopting any change to Pathfinder's skills, roles, context, or templates that
   a harvest proposed
 
-The human owns judgment, acceptance, merge, and release decisions.
+The human owns judgment, acceptance, merge, and release decisions, and only
+the human records or widens a delivery policy.
 
 ## Git and Delivery
 

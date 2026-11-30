@@ -17,8 +17,9 @@ hand completed work to the integrator; keep the store consistent with lifecycle.
 
 ## Context
 
-Read the ticket store, Git worktrees, each worker's state file, and
-`context/execution-mode.md`. Do not load implementation context.
+Read the ticket store, Git worktrees, each worker's state file,
+`context/execution-mode.md`, and `context/delivery-policy.md` (absent is
+`manual`). Do not load implementation context.
 
 ## Use
 
@@ -34,5 +35,6 @@ Read the ticket store, Git worktrees, each worker's state file, and
 
 ## Finish
 
-Report what each worker is doing, what is blocked and why, and what needs the
-human. The human decides approval, acceptance, merge, and release.
+Report what each worker is doing, what is blocked and why, what needs the
+human, and the effective delivery policy. The human decides approval,
+acceptance, merge, and release, except what that recorded policy delegates.

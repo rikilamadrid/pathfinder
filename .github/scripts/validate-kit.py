@@ -136,6 +136,27 @@ VERSION_SENTINEL = "0.0.0"
 # OIDC token with an error that says nothing about a rename.
 RELEASE_WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 
+# The delivery policy: where a project records the merge and release authority
+# it delegates, the template it is created from, and every contract that must
+# defer to `skills/ticket/SKILL.md` §Delivery policy rather than to memory. A
+# file listed here that stops naming the policy would go on telling an agent
+# that a human approves every merge, or worse, would be the one place a
+# delegated merge happened without the safeguards.
+DELIVERY_POLICY_TEMPLATE = ROOT / "templates" / "delivery-policy.template.md"
+DELIVERY_POLICY_PATH = "context/delivery-policy.md"
+DELIVERY_POLICY_VALUES = ("manual", "autonomous-merge", "autonomous-delivery")
+DELIVERY_POLICY_READERS = (
+    "AGENTS.md",
+    "CLAUDE.md",
+    "context/ai-interaction.md",
+    "roles/orchestrator.md",
+    "roles/integrator.md",
+    "skills/orchestrate/SKILL.md",
+    "skills/orchestrate/actions/integrate.md",
+    "skills/ticket/actions/complete.md",
+    "skills/kickstart-pathfinder/SKILL.md",
+)
+
 failures: list[str] = []
 
 
@@ -1614,6 +1635,83 @@ def check_orchestrated_handoffs() -> None:
         fail('skills/orchestrate/engine', 'orchestrated-handoffs', result.stderr.strip())
 
 
+def check_delivery_policy() -> None:
+    """The delivery policy defaults to manual, everywhere it can be read.
+
+    An adopter who never writes `context/delivery-policy.md` must behave
+    exactly as before the policy existed: a human approves every merge and
+    release. Four things keep that true, and each is checked here: the shipped
+    template records `manual`; the engine reader's default and its reading of
+    no file are `manual`; this repository's own policy file can never ship; and
+    every role and skill that decides a merge or release names the canonical
+    rule instead of restating, or forgetting, it.
+    """
+    rule = "delivery-policy"
+    marker = re.compile(r"^<!--\s*pathfinder:delivery-policy\s+(\S+)\s*-->$")
+    try:
+        template = DELIVERY_POLICY_TEMPLATE.read_text(encoding="utf-8")
+    except OSError as error:
+        fail(DELIVERY_POLICY_TEMPLATE, rule, f"could not be read: {error}")
+        template = None
+    if template is not None:
+        values = [m.group(1) for m in (marker.match(line.strip()) for line in template.splitlines()) if m]
+        if values != ["manual"]:
+            fail(DELIVERY_POLICY_TEMPLATE, rule,
+                 f"must carry exactly one marker, `manual`; found {values}")
+
+    canonical = SKILLS / "ticket" / "SKILL.md"
+    text = canonical.read_text(encoding="utf-8")
+    section = re.search(r"^## Delivery policy\s*$(.*?)(?=^## |\Z)", text,
+                        re.MULTILINE | re.DOTALL)
+    if section is None:
+        fail(canonical, rule, "no `## Delivery policy` section; it is the one "
+             "statement of how the policy is read")
+    else:
+        body = section.group(1)
+        for value in DELIVERY_POLICY_VALUES:
+            if f"`{value}`" not in body:
+                fail(canonical, rule, f"§Delivery policy does not name `{value}`")
+        if "the default" not in body:
+            fail(canonical, rule, "§Delivery policy does not state the default")
+
+    for relative in DELIVERY_POLICY_READERS:
+        path = ROOT / relative
+        try:
+            content = path.read_text(encoding="utf-8")
+        except OSError as error:
+            fail(relative, rule, f"could not be read: {error}")
+            continue
+        if "§Delivery policy" not in content and DELIVERY_POLICY_PATH not in content:
+            fail(relative, rule,
+                 f"decides or describes merge and release but never names "
+                 f"`{DELIVERY_POLICY_PATH}` or `skills/ticket/SKILL.md` "
+                 "§Delivery policy, so it would act from memory")
+
+    never_ships = installer_never_ships(rule)
+    if never_ships is not None and DELIVERY_POLICY_PATH not in never_ships:
+        fail(KIT_SOURCE, rule,
+             f"`{DELIVERY_POLICY_PATH}` is not in NEVER_SHIPS, so this "
+             "repository's own grant could reach every adopter")
+
+    probe = """
+      import { readFileSync } from 'node:fs';
+      import { DEFAULT_DELIVERY_POLICY, DELIVERY_POLICIES, readDeliveryPolicy } from './skills/orchestrate/engine/delivery-policy.mjs';
+      if (DEFAULT_DELIVERY_POLICY !== 'manual') throw Error('default is ' + DEFAULT_DELIVERY_POLICY);
+      if (JSON.stringify(DELIVERY_POLICIES) !== JSON.stringify(%s)) throw Error('values are ' + DELIVERY_POLICIES);
+      if (readDeliveryPolicy(null).policy !== 'manual') throw Error('no file is not manual');
+      if (readDeliveryPolicy('<!-- pathfinder:delivery-policy autonomous-merge -->').policy !== 'manual') throw Error('an ungranted delegation is honoured');
+      if (readDeliveryPolicy(readFileSync('templates/delivery-policy.template.md', 'utf8')).policy !== 'manual') throw Error('the template is not manual');
+    """ % json.dumps(list(DELIVERY_POLICY_VALUES))
+    try:
+        result = subprocess.run(["node", "--input-type=module", "-e", probe], cwd=ROOT,
+                                capture_output=True, text=True, check=False)
+    except OSError:
+        print("note: node unavailable, skipping delivery-policy (engine)")
+        return
+    if result.returncode:
+        fail("skills/orchestrate/engine/delivery-policy.mjs", rule, result.stderr.strip())
+
+
 def main() -> int:
     skill_names = check_skills()
     check_claude_md(skill_names)
@@ -1625,6 +1723,7 @@ def main() -> int:
     check_roles(skill_names)
     check_lifecycle_role_assumptions()
     check_orchestrated_handoffs()
+    check_delivery_policy()
     check_help_text()
     check_no_junk_tracked()
     check_never_ships()

@@ -565,6 +565,7 @@ context/tickets/          # when local Markdown is the ticket store
 context/history.md
 context/tracker.md        # when it is not
 context/execution-mode.md # when explicitly selected
+context/delivery-policy.md # when merge or release is explicitly delegated
 ```
 
 **Temporary session state is normally ignored.**
@@ -642,6 +643,7 @@ at `skills/`.
 │   └── whereami/
 └── templates/
     ├── CHANGELOG.template.md
+    ├── delivery-policy.template.md
     ├── feature-spec.template.md
     ├── history.template.md
     ├── lesson.template.md

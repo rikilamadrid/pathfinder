@@ -114,6 +114,12 @@ export function isExcluded(basename) {
  * human-in-the-loop, and shipping this repository's answer would silently make
  * that choice for everyone.
  *
+ * `context/delivery-policy.md` is the same kind, and the stakes are higher.
+ * It is a project's recorded grant of authority to merge, or to release,
+ * without asking. A project with no file is `manual`; shipping this
+ * repository's grant would hand every adopter an authorization nobody in that
+ * project gave. `templates/delivery-policy.template.md` is what ships.
+ *
  * Matched on the kit-relative path, never the basename — a project's own
  * `tracker.md` somewhere else is not this file and must not be caught by it.
  */
@@ -125,6 +131,7 @@ const NEVER_SHIPS = new Set([
   "context/history.md",
   "context/execution-mode.md",
   "context/improvement-ledger.md",
+  "context/delivery-policy.md",
 ]);
 
 /**

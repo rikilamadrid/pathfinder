@@ -55,6 +55,41 @@ rather than picking one.
 So a commit still stops for approval, because committing is an operation on the
 first list. Which branch it goes on does not, because you already answered that.
 
+## Delegating merge and release
+
+Merging and releasing are on the first list, and by default they stay there. A
+project can move some of that authority to agents in advance, deliberately and in
+writing, by committing `context/delivery-policy.md` from
+`templates/delivery-policy.template.md`. It holds one marker line and the grant:
+
+```markdown
+<!-- pathfinder:delivery-policy autonomous-merge -->
+
+- Granted by: <who granted it>
+- Granted on: 2026-11-30
+```
+
+| Policy | What an agent may do without asking |
+| --- | --- |
+| `manual` | Nothing. Every merge, release, and deployment asks. The default. |
+| `autonomous-merge` | Merge after independent QA, passing CI, and integration checks. Releases still ask. |
+| `autonomous-delivery` | Also release, deploy where the project documents a deployment, and verify the delivery. |
+
+The reading only falls toward asking. No file, an unknown value, two markers, or a
+delegation without a named grantor and a date are all `manual`. Agents read the file
+from the default branch at each merge or release decision, so a pull request
+cannot grant its own merge, and a policy survives new sessions and harness changes
+because it is a committed file rather than something said in a chat.
+
+Some things stay on the first list under every policy: branch protection and
+required checks are never bypassed; every delegated merge needs an independent
+Tester PASS and green CI at the exact head, merges one at a time, and a privacy
+check of the diff; superseded pull requests are closed with an explanation; and
+history rewrites, data deletion, security, auth, or secrets changes, changes to CI
+or to the policy itself, high-risk production deployments, and anything you add
+under `## Also requires human approval` still ask. The complete rule is
+[`ticket`](/skills/ticket/) §Delivery policy.
+
 ## Recommendations are proposals, not silent decisions
 
 An agent may recommend any of these, with reasoning, evidence, and alternatives.

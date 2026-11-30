@@ -34,7 +34,8 @@ Ask only what materially affects the project:
 6. Architecture and repository shape
 7. Quality priorities: security, accessibility, performance, reliability, privacy, localization
 8. Deployment, environments, cost limits, and external services
-9. Git, review, CI/CD, versioning, changelog, and release preferences
+9. Git, review, CI/CD, versioning, changelog, release preferences, and
+   whether merge or release is ever delegated (the default is `manual`)
 10. Prototype direction and learning goals
 11. AI tools and actions requiring human approval
 
@@ -58,6 +59,12 @@ When the user is unsure, provide a small recommendation with reasoning and alter
    in `context/ai-interaction.md`. Fill the sections the project has and mark
    the rest `TBD` or `None`. Do not add sections the template does not carry,
    and do not leave a field blank.
+   The delivery policy is `manual` unless the human explicitly chooses
+   `autonomous-merge` or `autonomous-delivery` and says who grants it; only
+   then write `context/delivery-policy.md` from
+   `templates/delivery-policy.template.md`, with the grant, as
+   `skills/ticket/SKILL.md` §Delivery policy defines. Never propose it as a
+   default or record one the human did not state.
    Name the execution mode in the proposed context as a fact read from
    `context/execution-mode.md`. Do not ask the mode question here: the
    installer asks it once, and `npx create-pathfinder --mode <value>` changes

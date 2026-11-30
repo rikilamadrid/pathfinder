@@ -1,0 +1,20 @@
+- **Opt-in delivery policy: `manual`, `autonomous-merge`, `autonomous-delivery`.**
+  A project may record in `context/delivery-policy.md` (from the new
+  `templates/delivery-policy.template.md`) one marker line,
+  `<!-- pathfinder:delivery-policy <value> -->`, plus `Granted by:` and
+  `Granted on:` lines naming who delegated it and when. `skills/ticket/SKILL.md`
+  §Delivery policy is the one rule: no file, an unreadable or ambiguous file,
+  an unknown value, or an ungranted delegation is `manual`, so existing
+  projects behave exactly as before. The policy is read from the default
+  branch at each merge or release decision, never from a ticket branch. The
+  `integrator` and `orchestrator` roles, `orchestrate integrate`,
+  `/ticket complete`, `kickstart-pathfinder`, `context/ai-interaction.md`, and
+  the agent entry files defer to it. Under every policy branch protection and
+  required checks are never bypassed, delegated merges need independent
+  Tester PASS and green CI at the exact head, integration is serialized,
+  diffs are privacy-checked, superseded pull requests are closed with an
+  explanation, and history rewrites, data deletion, security, auth, secrets,
+  CI or policy changes, and high-risk deployments still ask. New engine
+  reader `skills/orchestrate/engine/delivery-policy.mjs`; the installer never
+  ships a `context/delivery-policy.md`; `validate-kit.py` gains a
+  `delivery-policy` rule. Nothing to do for a project that keeps `manual`.

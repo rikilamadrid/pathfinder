@@ -104,6 +104,7 @@ build/package: TBD
 | CI/CD | `TBD / None` |
 | Versioning and changelog | `TBD / None` |
 | Release process | `TBD / None` |
+| Delivery policy | `manual` unless `context/delivery-policy.md` records otherwise |
 
 ## Environments and Integrations
 

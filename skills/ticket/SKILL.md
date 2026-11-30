@@ -79,6 +79,66 @@ orientation handler — reads it this way, and nothing else restates it. In
 `human-in-the-loop` mode nothing in this skill behaves differently from before
 the file existed.
 
+## Delivery policy
+
+A project records how much of merging and releasing it delegates in
+`context/delivery-policy.md`, created from
+`templates/delivery-policy.template.md`, on one marker line:
+
+`<!-- pathfinder:delivery-policy <value> -->`
+
+- `manual` — a human approves every merge, release, and deployment. This is
+  the default, and exactly the behaviour of a project with no file.
+- `autonomous-merge` — merge without asking once every safeguard below holds.
+  Releases and deployments still ask.
+- `autonomous-delivery` — also release, deploy where the project documents a
+  deployment, and verify the delivery, without routine approval.
+
+Any value but `manual` needs a `Granted by:` line naming who granted it and a
+`Granted on:` YYYY-MM-DD line. Anything else is `manual`: no file, an
+unreadable file, no marker or more than one, an unknown value, or a missing,
+`TBD`, or duplicated grant. Report a file that was not honoured, once, and ask.
+Never infer a policy from prose, an earlier conversation, a run approval, the
+environment, or the harness.
+
+Read the policy from the default branch as last synchronized, never from a
+ticket branch or pull request, so a change cannot authorise its own merge, and
+read it afresh at each merge or release decision:
+`node skills/orchestrate/engine/delivery-policy.mjs --ref <default-branch> --json`.
+Only the human sets or widens the policy. A change to the policy file is never
+merged autonomously. Neither execution mode changes this reading, and in
+human-in-the-loop mode the human still invokes every action.
+
+Every policy keeps these safeguards, and none relaxes them:
+
+- Respect branch protection and required checks: no admin, forced, or bypassed
+  merge, no disabling a check or protection, no force-push to the default
+  branch, and no merge while a required check is pending, failing, or skipped.
+- Independent QA: a Tester PASS from a session other than the implementer's,
+  at the pull request's exact current head.
+- Passing checks: the project's final checks and required CI green at that head.
+- Serialized integration with one owner: one merge at a time, by the session
+  that owns integration; re-check every other candidate after each merge.
+- Privacy: the diff, pull request, commits, and release notes carry no secrets,
+  credentials, tokens, or personal data. Anything found stops delivery.
+- Superseded pull requests are closed with a comment naming what superseded
+  them and why, never silently.
+- Each merge, release, or deployment made without asking records on its pull
+  request or ticket the policy value, who granted it and when, the head SHA,
+  and the evidence relied on. A failure stops and goes to the human; nothing is
+  retried by weakening a check.
+
+Under every policy, ask the human explicitly, for that exact operation, before:
+rewriting Git history or force-pushing; deleting data or running a destructive
+migration; deleting a branch, tag, release, or package other than a merged
+ticket's own branch and worktree; merging a change that touches auth,
+permissions, secrets, payments, or other security-sensitive code; a change to
+CI, branch protection, release automation, or the policy file; a production
+deployment the project flags high-risk; a first public release; anything else
+`context/ai-interaction.md` gates besides the delegated merges, releases, and
+deployments; and anything the policy file lists under
+`## Also requires human approval`.
+
 ## Full-suite reuse
 
 A role may cite a full-suite run it made earlier instead of running the suite
@@ -99,4 +159,5 @@ pre-merge or post-merge; and any re-run after a failure.
 - Read only that action's file. The other actions are not context for this work.
 - One ticket at a time. A session that finishes a ticket stops there.
 - Human authority is unchanged: approval, acceptance, merge, and release are
-  the human's, whichever action is running.
+  the human's, whichever action is running. The human may delegate merge and
+  release in advance only through §Delivery policy.

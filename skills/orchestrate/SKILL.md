@@ -45,7 +45,8 @@ names the file and the two values, and changes nothing.
   whose human gate was resolved.
 
 - `integrate` — assume the integrator role, check completed work, request any
-  necessary revalidation, present each merge for approval, complete and release.
+  necessary revalidation, present each merge for approval — or merge under the
+  project's recorded delivery policy — complete and release.
 
 ## The model
 
@@ -91,6 +92,7 @@ engine/claim.mjs             the one write: a claim ref, then a worktree on a ne
 engine/integration.mjs       conflict/divergence/overlap evidence and safe release
 engine/status.mjs            the operator's view and its state vocabulary
 engine/mode.mjs              the execution-mode and routing-policy markers
+engine/delivery-policy.mjs   the delivery-policy marker and its grant; default manual
 engine/estimate.mjs          estimate: complexity, context, parallel safety, risk
 engine/profile.mjs           the pathfinder.execution-profile/1 schema
 engine/policies/             routing policies; select: role, model, effort
@@ -182,9 +184,13 @@ A store other than local Markdown needs one machine-readable line in
 ## Rules
 
 - Run the one action the human named.
-- Never implement, review, accept, or merge. Those belong to `developer`,
-  `tester`, and the human.
+- Never implement, review, or accept. Those belong to `developer`, `tester`,
+  and the human. Merge only through `integrate`, with the approval or the
+  recorded delivery policy it requires.
 - Never delete a worktree or a branch unless the human asks.
 - Never edit `.gitignore`, `context/execution-mode.md`, or a ticket's substance.
 - Human authority is unchanged: approval, acceptance, merge, and release are
-  the human's in this mode exactly as in human-in-the-loop.
+  the human's in this mode exactly as in human-in-the-loop. Only a delivery
+  policy the human recorded, read as `skills/ticket/SKILL.md` §Delivery policy
+  defines, lets `integrate` merge or release without asking, and only under
+  that section's safeguards. No file, or an unclear one, is `manual`.
