@@ -99,19 +99,30 @@ Any value but `manual` needs a `Granted by:` line naming who granted it and a
 unreadable file, no marker or more than one, an unknown value, or a missing,
 `TBD`, or duplicated grant. Report a file that was not honoured, once, and ask.
 Never infer a policy from prose, an earlier conversation, a run approval, the
-environment, or the harness.
+environment, or the harness. The one other way to delegate in advance is a
+standing merge authorization the human explicitly includes in one
+orchestration run's approval (`skills/orchestrate/actions/start.md`): it is
+not a policy, covers that run's merges only, never a release, and never widens
+a recorded policy.
+
+A delegated merge stands in for the human's acceptance and merge approval of
+that ticket only: the independent Tester PASS and the safeguards below are the
+acceptance evidence, recorded on the pull request.
 
 Read the policy from the remote default branch just fetched, never from a
 working tree, ticket branch, or pull request, so a change cannot authorise its
 own merge, and read it afresh at each merge or release decision:
-`node skills/orchestrate/engine/delivery-policy.mjs --ref origin/<default-branch> --json`.
+`node skills/orchestrate/engine/delivery-policy.mjs --ref origin/<default-branch> --json`,
+run from the default-branch checkout (fetched and fast-forwarded), never from a
+ticket worktree, so a pull request cannot supply its own reader.
 A `Granted on:` date after today is not a grant. Any merge delegated in advance,
 by this policy or by a standing authorization in conversation, meets the same
 safeguards.
-Only the human sets or widens the policy. A change to the policy file is never
-merged autonomously: before a merge without asking,
-`git diff --name-only <base>...<head> -- context/delivery-policy.md` must print
-nothing. Neither execution mode changes this reading, and in
+Only the human sets or widens the policy. A change to the policy file, to this
+rule, or to anything that reads or enforces it is never merged autonomously:
+before a merge without asking,
+`git diff --name-only <base>...<head> -- context/delivery-policy.md context/ai-interaction.md skills/ticket/SKILL.md skills/ticket/actions/complete.md skills/orchestrate/SKILL.md skills/orchestrate/actions/integrate.md skills/orchestrate/actions/start.md skills/orchestrate/engine/delivery-policy.mjs roles/integrator.md roles/orchestrator.md CLAUDE.md AGENTS.md`
+must print nothing. Neither execution mode changes this reading, and in
 human-in-the-loop mode the human still invokes every action.
 
 Every policy keeps these safeguards, and none relaxes them:
@@ -119,7 +130,8 @@ Every policy keeps these safeguards, and none relaxes them:
 - Respect branch protection and required checks: no admin, forced, or bypassed
   merge, no disabling a check or protection, no force-push to the default
   branch, and no merge while a required check is pending, failing, or skipped
-  (on GitHub, `gh pr checks <pr> --required` exits 0 at the head to merge).
+  (on GitHub, `gh pr checks <pr> --required` exits 0 at the head to merge and
+  lists no required check as skipped).
 - Independent QA: a Tester PASS from a session other than the implementer's,
   at the pull request's exact current head.
 - Passing checks: the project's final checks and required CI green at that head.
@@ -130,7 +142,9 @@ Every policy keeps these safeguards, and none relaxes them:
   (`git diff <base>...<head>`) and the pull request body, and search both for
   personal absolute paths, emails, and key-shaped strings, for example
   `git diff <base>...<head> | grep -nE '/(Users|home)/[^/]+/|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[a-z]{2,}'`.
-  Anything found stops delivery.
+  Addresses at reserved example domains (`example.com`, `.org`, `.net`,
+  `.invalid`) and `noreply` addresses are fixtures; any other hit stops
+  delivery and goes to the human.
 - Superseded pull requests are closed with a comment naming what superseded
   them and why, never silently.
 - Each merge, release, or deployment made without asking records on its pull
@@ -158,7 +172,8 @@ rewriting Git history or force-pushing; deleting data or running a destructive
 migration; deleting a branch, tag, release, or package other than a merged
 ticket's own branch and worktree; merging a change that touches auth,
 permissions, secrets, payments, or other security-sensitive code; a change to
-CI, branch protection, release automation, or the policy file; a production
+CI, branch protection, release automation, the policy file, or the files that
+read or enforce it (the diff check above); a production
 deployment the project flags high-risk; a first public release; anything else
 `context/ai-interaction.md` gates besides the delegated merges, releases, and
 deployments; and anything the policy file lists under
@@ -184,5 +199,7 @@ pre-merge or post-merge; and any re-run after a failure.
 - Read only that action's file. The other actions are not context for this work.
 - One ticket at a time. A session that finishes a ticket stops there.
 - Human authority is unchanged: approval, acceptance, merge, and release are
-  the human's, whichever action is running. The human may delegate merge and
-  release in advance only through §Delivery policy.
+  the human's, whichever action is running. The human may delegate a ticket's
+  acceptance and merge, and release, in advance only through §Delivery policy:
+  a recorded policy, or a standing merge authorization in one orchestration
+  run's approval.

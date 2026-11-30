@@ -31,3 +31,10 @@
   Its patterns were plain pathspecs, so `__pycache__`, `Thumbs.db`, `._*` and
   `__MACOSX` were caught only at the repository root; they are now
   `:(glob)**/` patterns, with a test.
+- **Delivery-policy reader ignores examples and stray grants.** A marker or
+  grant inside fenced code or a commented-out block does not count, grant
+  lines count only under `## Authorization`, and placeholder grantors such as
+  `TBD.`, `-` or `nobody` are `manual`. A change to the rule or to any file
+  that reads or enforces it is never merged autonomously, the reader runs from
+  the default-branch checkout, and a delegated merge re-reads the policy after
+  the pre-merge refresh.

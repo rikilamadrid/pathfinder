@@ -11,6 +11,9 @@
  *     - Granted by: <who>
  *     - Granted on: <YYYY-MM-DD>
  *
+ * The grant lines count only under a `## Authorization` heading; markers and
+ * grants inside fenced code or a multi-line HTML comment do not count.
+ *
  * Everything that is not exactly that is `manual`: no file, an unreadable
  * file, no marker, two markers, an unknown value, or a delegation nobody is
  * recorded as granting. The reading only ever falls toward asking the human,
@@ -40,7 +43,52 @@ const MARKER = /^<!--\s*pathfinder:delivery-policy\s+(\S+)\s*-->$/;
 const GRANTED_BY = /^(?:[-*]\s+)?Granted by:\s*(.*)$/i;
 const GRANTED_ON = /^(?:[-*]\s+)?Granted on:\s*(.*)$/i;
 const ALSO_ASK = /^##\s+Also requires human approval\s*$/i;
-const PLACEHOLDER = /^(`?)(?:TBD|None|N\/A|\[.*\]|<.*>)?\1$/i;
+const PLACEHOLDER = /^(`?)(?:TBD|TODO|None|N\/A|nobody|no one|unknown|anyone|\[.*\]|<.*>)?[.!?]*\1$/i;
+const AUTHORIZATION = /^##\s+Authori[sz]ation\s*$/i;
+const FENCE = /^(```|~~~)/;
+const MARKER_LINE = /^<!--.*-->$/;
+const meaningful = (value) => !PLACEHOLDER.test(value) && /[\p{L}\p{N}]/u.test(value);
+
+/**
+ * The lines that count: everything outside fenced code blocks and outside
+ * multi-line HTML comments. A single-line comment (the marker) stays. A
+ * marker or grant quoted in an example or commented out is not the policy.
+ */
+function liveLines(lines) {
+  const live = [];
+  let fence = null;
+  let comment = false;
+  for (const line of lines) {
+    if (fence) {
+      if (line.startsWith(fence)) fence = null;
+      continue;
+    }
+    if (comment) {
+      if (line.includes("-->")) comment = false;
+      continue;
+    }
+    const opens = FENCE.exec(line);
+    if (opens) {
+      fence = opens[1];
+      continue;
+    }
+    if (line.startsWith("<!--") && !MARKER_LINE.test(line)) {
+      comment = true;
+      continue;
+    }
+    live.push(line);
+  }
+  return live;
+}
+
+/** The [start, end) line indexes of the first `## ` section matching `heading`, up to the next level-1 or level-2 heading. */
+function section(lines, heading) {
+  const start = lines.findIndex((line) => heading.test(line));
+  if (start < 0) return [0, 0];
+  let end = start + 1;
+  while (end < lines.length && !/^#{1,2}\s/.test(lines[end])) end += 1;
+  return [start + 1, end];
+}
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 function validDate(value, today) {
@@ -66,7 +114,7 @@ function manual(present, recorded, problem, extra = {}) {
  */
 export function readDeliveryPolicy(content, { today = new Date().toISOString().slice(0, 10) } = {}) {
   if (content === null || content === undefined) return manual(false, null, null);
-  const lines = String(content).split(/\r?\n/).map((line) => line.trim());
+  const lines = liveLines(String(content).split(/\r?\n/).map((line) => line.trim()));
 
   const markers = lines.filter((line) => MARKER_OPEN.test(line));
   if (markers.length === 0) return manual(true, null, `${DELIVERY_POLICY_PATH} has no delivery-policy marker`);
@@ -78,9 +126,14 @@ export function readDeliveryPolicy(content, { today = new Date().toISOString().s
     return manual(true, recorded, `\`${recorded}\` is not a delivery policy; the values are ${DELIVERY_POLICIES.join(", ")}`);
   }
 
-  const by = lines.map((line) => GRANTED_BY.exec(line)).filter(Boolean).map((m) => strip(m[1]));
-  const on = lines.map((line) => GRANTED_ON.exec(line)).filter(Boolean).map((m) => strip(m[1]));
-  const grantedBy = by.length === 1 && !PLACEHOLDER.test(by[0]) ? by[0] : null;
+  // A grant counts only under `## Authorization`; anywhere else (an always-ask
+  // bullet, a note) it is not a grant, and a stray one elsewhere is ambiguous.
+  const [from, to] = section(lines, AUTHORIZATION);
+  const authorization = lines.slice(from, to);
+  const by = authorization.map((line) => GRANTED_BY.exec(line)).filter(Boolean).map((m) => strip(m[1]));
+  const on = authorization.map((line) => GRANTED_ON.exec(line)).filter(Boolean).map((m) => strip(m[1]));
+  const elsewhere = lines.filter((line, index) => (GRANTED_BY.test(line) || GRANTED_ON.test(line)) && (index < from || index >= to));
+  const grantedBy = by.length === 1 && meaningful(by[0]) ? by[0] : null;
   const grantedOn = on.length === 1 && validDate(on[0], today) ? on[0] : null;
 
   const alsoAsk = [];
@@ -96,11 +149,11 @@ export function readDeliveryPolicy(content, { today = new Date().toISOString().s
   if (recorded === DEFAULT_DELIVERY_POLICY) {
     return { present: true, recorded, policy: recorded, grantedBy, grantedOn, alsoAsk, problem: null };
   }
-  if (by.length > 1 || on.length > 1) {
-    return manual(true, recorded, `\`${recorded}\` is recorded with more than one Granted by or Granted on line, so who granted it is ambiguous`, { alsoAsk });
+  if (by.length > 1 || on.length > 1 || elsewhere.length > 0) {
+    return manual(true, recorded, `\`${recorded}\` is recorded with more than one Granted by or Granted on line, or one outside \`## Authorization\`, so who granted it is ambiguous`, { alsoAsk });
   }
   if (!grantedBy || !grantedOn) {
-    return manual(true, recorded, `\`${recorded}\` is recorded without a \`Granted by:\` name and a \`Granted on:\` YYYY-MM-DD date no later than today, so it is not authorised`, { alsoAsk });
+    return manual(true, recorded, `\`${recorded}\` is recorded without a \`Granted by:\` name and a \`Granted on:\` YYYY-MM-DD date no later than today under \`## Authorization\`, so it is not authorised`, { alsoAsk });
   }
   return { present: true, recorded, policy: recorded, grantedBy, grantedOn, alsoAsk, problem: null };
 }

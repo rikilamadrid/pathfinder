@@ -155,6 +155,8 @@ DELIVERY_POLICY_READERS = (
     "skills/orchestrate/actions/integrate.md",
     "skills/ticket/actions/complete.md",
     "skills/kickstart-pathfinder/SKILL.md",
+    "skills/orchestrate/actions/start.md",
+    "README.md",
 )
 
 failures: list[str] = []
@@ -1681,10 +1683,12 @@ def check_delivery_policy() -> None:
         if "the default" not in body:
             fail(canonical, rule, "§Delivery policy does not state the default")
         for phrase in ("whose required CI passed", "never moves",
-                       "verified at its destination"):
+                       "verified at its destination",
+                       "skills/orchestrate/engine/delivery-policy.mjs",
+                       "default-branch checkout"):
             if phrase not in body:
                 fail(canonical, rule, "§Delivery policy does not state the "
-                     f"`autonomous-delivery` release safeguard \"{phrase}\"")
+                     f"safeguard \"{phrase}\"")
 
     for relative in DELIVERY_POLICY_READERS:
         path = ROOT / relative

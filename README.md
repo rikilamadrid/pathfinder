@@ -29,7 +29,9 @@ debug, learn from, and reflect on software work — without turning the agent
 into the authority.
 
 You remain responsible for direction, approval, acceptance, merge, release,
-and other consequential decisions.
+and other consequential decisions. A project may delegate merge and release in
+advance, in writing, through an opt-in delivery policy
+(`context/delivery-policy.md`); without one, every merge and release asks.
 
 Pathfinder is intentionally stack-agnostic. It does not choose React, Python,
 mobile, a database, hosting platform, Git model, or any other implementation
@@ -236,7 +238,7 @@ choose the coordinator
   ↓
 each claim: /ticket load → /ticket start → adversary (optional in human-in-the-loop) → independent review → human acceptance
   ↓
-integration safety + human merge authority
+integration safety + human merge authority (or the recorded delivery policy)
   ↓
 /ticket complete → next eligible work
 ```
@@ -248,7 +250,8 @@ impact and uncertainty; Tester alone confirms PASS or findings. Human-in-the-loo
 `context/current-ticket.md`, tied to the exact PR head. Recovery resumes the
 recorded stage; confirmed repairs rerun Adversary then Tester. Integration-only
 refresh of unchanged behavior needs fresh Tester/CI without rerunning Adversary.
-Acceptance and final merge still require the human. An optional
+Acceptance and final merge still require the human, unless the project's
+recorded delivery policy delegates them under its safeguards. An optional
 [Evidence Judge](skills/orchestrate/evidence-judge.md) can check the recorded
 evidence before that merge gate; it classifies, Pathfinder decides, and its
 absence or failure is never approval. Separately, optional
@@ -297,7 +300,7 @@ Pathfinder ships six:
 | `developer` | Implements approved work without accepting its own work |
 | `adversary` | Challenges implementation through experiments for Tester, without a verdict |
 | `tester` | Independently verifies delivered work and reports findings |
-| `integrator` | Checks whether reviewed work can land, under human merge authority |
+| `integrator` | Checks whether reviewed work can land, under human merge authority or the recorded delivery policy |
 
 Use `/role` only when you want to override that default explicitly or debug a
 workflow under a particular boundary:

@@ -65,6 +65,8 @@ writing, by committing `context/delivery-policy.md` from
 ```markdown
 <!-- pathfinder:delivery-policy autonomous-merge -->
 
+## Authorization
+
 - Granted by: <who granted it>
 - Granted on: 2026-11-30
 ```

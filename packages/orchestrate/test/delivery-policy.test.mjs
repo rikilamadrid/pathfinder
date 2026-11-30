@@ -74,6 +74,15 @@ describe("delivery policy: the default is manual", () => {
     ["date impossible", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n- Granted on: 2026-02-30\n"],
     ["date in the future", "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: the maintainer\n- Granted on: 2999-01-01\n"],
     ["two grantors", `${granted("autonomous-merge")}- Granted by: someone else\n`],
+    ["grant outside Authorization", "<!-- pathfinder:delivery-policy autonomous-merge -->\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
+    ["grant under always-ask", "<!-- pathfinder:delivery-policy autonomous-merge -->\n\n## Also requires human approval\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
+    ["second grant under always-ask", `${granted("autonomous-merge")}\n## Also requires human approval\n\n- Granted by: the maintainer\n`],
+    ["marker in a code fence", "# P\n\n```markdown\n<!-- pathfinder:delivery-policy autonomous-merge -->\n```\n\n## Authorization\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
+    ["marker in a commented-out block", "# P\n\n<!--\n<!-- pathfinder:delivery-policy autonomous-merge -->\n-->\n\n## Authorization\n\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n"],
+    ["grant in a code fence", "<!-- pathfinder:delivery-policy autonomous-merge -->\n\n## Authorization\n\n```\n- Granted by: the maintainer\n- Granted on: 2026-11-30\n```\n"],
+    ["grantor TBD.", granted("autonomous-merge").replace("the maintainer", "TBD.")],
+    ["grantor dash", granted("autonomous-merge").replace("the maintainer", "-")],
+    ["grantor nobody", granted("autonomous-merge").replace("the maintainer", "nobody")],
   ];
   for (const [name, content] of manualCases) {
     it(`${name} is manual, and says why`, () => {
@@ -99,7 +108,7 @@ describe("delivery policy: an authorised delegation", () => {
   }
 
   it("tolerates CRLF, padding, and backticked values", () => {
-    const reading = readDeliveryPolicy("# P\r\n  <!--  pathfinder:delivery-policy   autonomous-merge  -->  \r\nGranted by: `ops lead`\r\nGranted on: `2026-01-31`\r\n");
+    const reading = readDeliveryPolicy("# P\r\n  <!--  pathfinder:delivery-policy   autonomous-merge  -->  \r\n## Authorisation\r\nGranted by: `ops lead`\r\nGranted on: `2026-01-31`\r\n");
     assert.equal(reading.policy, "autonomous-merge");
     assert.equal(reading.grantedBy, "ops lead");
     assert.equal(reading.grantedOn, "2026-01-31");
@@ -149,7 +158,7 @@ describe("delivery policy: the file and the command", () => {
   });
 
   it("a grant dated today is honoured; tomorrow is not", () => {
-    const content = "<!-- pathfinder:delivery-policy autonomous-merge -->\n- Granted by: x\n- Granted on: 2026-11-30\n";
+    const content = "<!-- pathfinder:delivery-policy autonomous-merge -->\n## Authorization\n- Granted by: x\n- Granted on: 2026-11-30\n";
     assert.equal(readDeliveryPolicy(content, { today: "2026-11-30" }).policy, "autonomous-merge");
     assert.equal(readDeliveryPolicy(content, { today: "2026-11-29" }).policy, "manual");
   });
