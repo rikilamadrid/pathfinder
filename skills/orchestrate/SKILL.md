@@ -126,7 +126,8 @@ area, and never with a fresh `npm ci` per tree:
 
 ```
 node skills/orchestrate/engine/bin/orchestrate.mjs scratch new <key> --role tester --head <sha>
-    # prints <run-dir>, then: session <s>
+    # prints <run-dir>, then: session <s>, then: tmp <run-dir>/tmp
+TMPDIR=<run-dir>/tmp TMP=<run-dir>/tmp TEMP=<run-dir>/tmp npm test   # temporary files die with the run
 node skills/orchestrate/engine/bin/orchestrate.mjs scratch deps <run-dir> --tree head --session <s>
 PATHFINDER_SCRATCH_RUN=<run-dir> PATHFINDER_SCRATCH_SESSION=<s> \
   node skills/orchestrate/engine/findings.mjs --checkpoint < report.json
@@ -169,6 +170,12 @@ floor=10 -->` in `context/execution-mode.md`, in GB, or
 physical free space (per-file totals overstate clones); `status` stays
 byte-stable and only names a threshold once it is crossed.
 
+Every run has its own `tmp/`. Point `TMPDIR` (and `TMP`, `TEMP`) at it for
+anything the round runs, or leave the system default; never at a folder inside
+the worktree. `scratch done` reclaims it with the dependency trees. Folders
+such as `.pathfinder/tmp` or `.pathfinder/review/tmp` inside a worktree are
+exactly what fills disks: tests that `mkdtemp` there and never clean up.
+
 Verified so far: macOS (APFS clones) and Linux (full-copy fallback) run the
 whole orchestrate suite; native Windows runs the scratch and cache tests in CI
 and always takes the full-copy fallback. Not yet verified: the rest of the
@@ -177,6 +184,40 @@ checkpoint reclaiming its own run end to end on Windows (`scratch done` is
 tested there), the Windows paths for unreadable ancestry, a planted cache link,
 a failed reclaim after checkpoint and antivirus `EBUSY` retries, a successful
 Linux reflink on Btrfs or XFS, and WSL2 in any form.
+
+### Worktree lifecycle
+
+`worktrees` reports, for every linked worktree, whether it is clean, whether
+its HEAD is integrated (reachable from the default branch, local or the
+remote's), whether it is pushed, when it was last worked in, its reproducible
+dependency trees (`node_modules`, `.venv`, `.next`, `__pycache__` and the
+like), its temporary folders (`.pathfinder/tmp`, `.pathfinder/review/tmp`),
+and sizes; orphan folders under `.pathfinder/worktrees/` that Git no longer
+knows; and free space against the disk thresholds. It reads only.
+
+```
+node skills/orchestrate/engine/bin/orchestrate.mjs worktrees
+node skills/orchestrate/engine/bin/orchestrate.mjs worktrees prune [--remove-integrated] [--execute]
+```
+
+`prune` is a dry run until `--execute`. It removes temporary folders nothing
+wrote to for `tmp-hours`, and the dependency trees of worktrees inactive for
+`inactive-days` (only directories Git confirms are ignored, never through a
+link). With `--remove-integrated`, the human's explicit request, it also
+removes worktrees that are clean, integrated, inactive, unlocked, not where
+the command runs, and hold no ignored file that is not reproducible (an `.env`
+blocks removal): first it copies the worktree's `.pathfinder/` evidence (logs,
+reports; not temporary or rebuilt trees), `context/current-ticket.md`,
+`handoff.md` and its branch and HEAD to
+`.pathfinder/archive/worktree-evidence-<date>/<name>/`, then runs `git
+worktree remove` without `--force`, so Git checks cleanliness once more. It
+never deletes a branch and never removes an orphan folder, whose content
+cannot be checked. Pushed work is not integrated work, and a repository
+without a remote has nothing pushed. Thresholds: `<!-- pathfinder:worktrees
+inactive-days=7 tmp-hours=24 -->` in `context/execution-mode.md`, or
+`PATHFINDER_WORKTREE_INACTIVE_DAYS` / `PATHFINDER_WORKTREE_TMP_HOURS`. `git
+status` runs with `GIT_OPTIONAL_LOCKS=0`, so a report never refreshes an index
+and makes an idle worktree look active.
 
 A store other than local Markdown needs one machine-readable line in
 `context/tracker.md`, described in `skills/ticket/store.md`.
@@ -187,7 +228,9 @@ A store other than local Markdown needs one machine-readable line in
 - Never implement, review, or accept. Those belong to `developer`, `tester`,
   and the human. Merge only through `integrate`, with the approval or the
   recorded delivery policy it requires.
-- Never delete a worktree or a branch unless the human asks.
+- Never delete a worktree or a branch unless the human asks. `worktrees prune
+  --remove-integrated --execute` is that request for the worktrees it lists;
+  it never deletes a branch.
 - Never edit `.gitignore`, `context/execution-mode.md`, or a ticket's substance.
 - Human authority is unchanged: approval, acceptance, merge, and release are
   the human's in this mode exactly as in human-in-the-loop. Only a delivery

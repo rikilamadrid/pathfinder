@@ -33,7 +33,8 @@ Even under an override, this action grants no repair, verdict or acceptance.
    tests; use isolated scratch inputs and existing tools. In orchestrator mode,
    build trees in a `scratch new` run and give them dependencies with
    `scratch deps`, never a separate `npm ci` per tree (see the orchestrate
-   skill's Review scratch). Do not run a
+   skill's Review scratch), with `TMPDIR`, `TMP` and `TEMP` set to the run's
+   `tmp/` (or the system default), never a folder inside the worktree. Do not run a
    destructive or externally consequential experiment without authorization.
 4. Run the experiments and collect observations and evidence. Keep raw command
    output distinguishable from interpretation. Report inability to reproduce

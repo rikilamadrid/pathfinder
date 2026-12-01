@@ -4,7 +4,7 @@ import { chmodSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync,
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { after, describe, it } from "node:test";
-import { cleanUpTemporaryDirectories, ENGINE_BIN, ENGINE_ROOT, gitEnv, json, makeProject, orchestrate, temporaryDirectory } from "../lib/harness.mjs";
+import { cleanUpTemporaryDirectories, ENGINE_BIN, ENGINE_ROOT, gitEnv, json, makeProject, orchestrate, runGit, temporaryDirectory } from "../lib/harness.mjs";
 
 const { cacheInputs, cloneable, ensureEntry, escapingLinks, holdKey, materialize, npmCommand, retireStaleLock, unpublish } = await import(pathToFileURL(join(ENGINE_ROOT, "deps.mjs")));
 const { diskCheck, freeBytes, readDiskPolicy, roomFor } = await import(pathToFileURL(join(ENGINE_ROOT, "disk.mjs")));
@@ -341,18 +341,28 @@ describe("scratch lifecycle", () => {
     return { run, outside };
   }
 
+  it("new gives every run its own temporary folder, printed and in --json", () => {
+    const root = makeProject();
+    const head = runGit(["rev-parse", "HEAD"], root).trim();
+    const created = json(cli(["scratch", "new", "1.1", "--role", "tester", "--head", head, "--json"], { root }));
+    assert.equal(created.tmp, join(created.path, "tmp"));
+    assert.equal(existsSync(created.tmp), true);
+    const text = cli(["scratch", "new", "1.1", "--role", "tester", "--head", head], { root });
+    assert.match(text.stdout.split("\n")[2], /^tmp .*tmp \(TMPDIR for this run; reclaimed with it\)$/);
+  });
+
   it("done reclaims only rebuildable directories and keeps every piece of evidence", () => {
     const root = makeProject();
     const { run, outside } = evidenceRun(root);
     const result = json(cli(["scratch", "done", run, "--json"], { root }));
-    assert.deepEqual(result.removed.sort(), ["head/.next", "head/node_modules"]);
+    assert.deepEqual(result.removed.sort(), ["head/.next", "head/node_modules", "tmp"]);   // tmp: the run's TMPDIR
     for (const kept of ["report.json", "mutant/src/a.js", "head/out/index.html", "vendor/node_modules/patched/index.js", "head/package-lock.json"]) {
       assert.equal(existsSync(join(run, kept)), true, `${kept} was removed`);
     }
     assert.equal(existsSync(join(outside, "node_modules", ".package-lock.json")), true, "followed a symlink out of the run");
     const record = JSON.parse(readFileSync(join(run, "run.json"), "utf8"));
     assert.equal(record.state, "checkpointed");
-    assert.equal(record.reclaimed.length, 2);
+    assert.equal(record.reclaimed.length, 3);
   });
 
   it("refuses a run owned by another live process, a path outside the scratch area, and a symlinked run", () => {

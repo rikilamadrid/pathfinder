@@ -32,6 +32,7 @@ import { isKey } from "./keys.mjs";
 import { callerOwns, findOwner, liveness, ownerRecord, processChain } from "./process.mjs";
 
 export const SCRATCH_DIR = ".pathfinder/scratch";
+export const RUN_TMP = "tmp";
 const SCHEMA = "pathfinder.scratch-run/1";
 export const ROLES = Object.freeze(["developer", "adversary", "tester", "integrator"]);
 const refuse = (message) => ({ ok: false, message });
@@ -132,12 +133,15 @@ export function createRun({ root, ticket, role, head, session = null, ownerPid =
   const stamp = now.toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
   const dir = join(scratchBase(root), ticket, `${role}-${head.slice(0, 7)}-${stamp}-${randomUUID().slice(0, 4)}`);
   mkdirSync(dir, { recursive: true });
+  // The run's own temporary folder: point TMPDIR (TMP, TEMP) here, never at a folder inside the worktree. It is
+  // reclaimed with the run's rebuildable trees, so test runs cannot leave gigabytes of mkdtemp leftovers behind.
+  mkdirSync(join(dir, RUN_TMP));
   // Every run has a session: one harness process hosts many sessions, so the
   // pid alone cannot tell them apart. Unless the caller names a unique one,
   // the engine mints it and the caller passes it back on deps, done and fail.
   const run = { schema: SCHEMA, ticket, role, head, session: session || `s-${randomUUID().replace(/-/g, "").slice(0, 16)}`, owner, createdAt: now.toISOString(), state: "active", diskOverride: gate.override, trees: [], reclaimed: [] };
   writeRun(dir, run);
-  return { ok: true, path: dir, run, disk: gate.check };
+  return { ok: true, path: dir, tmp: join(dir, RUN_TMP), run, disk: gate.check };
 }
 
 /** Record a materialized tree on its run. */
@@ -161,7 +165,9 @@ export function rebuildable(dir, run) {
       const path = join(current, name);
       const stats = lstatSync(path);
       if (!stats.isDirectory()) continue;
-      if (name === "node_modules") {
+      if (current === dir && name === RUN_TMP) {
+        targets.push(path);                          // the run's temporary folder: never evidence
+      } else if (name === "node_modules") {
         if (recorded.has(path) || existsSync(join(path, ".package-lock.json"))) targets.push(path);
         else preserved.push({ path, reason: "not made by this engine or npm" });
       } else if (name === ".next") {

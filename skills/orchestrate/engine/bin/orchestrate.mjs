@@ -66,6 +66,7 @@ import { ensureEntry, holdKey, isComplete, materialize } from "../deps.mjs";
 import { diskCheck, diskLevelLine, floorGate, formatDisk, formatGb, roomFor } from "../disk.mjs";
 import { createRun, failRun, finishRun, listRuns, logicalBytes, ownerRefusal, parseDuration, portable, pruneScratch, real, recordTree, resolveRun, scratchRefusal, within } from "../scratch.mjs";
 import { describeStore, readTickets, resolveStore } from "../store.mjs";
+import { pruneWorktrees, worktreeReport } from "../worktrees.mjs";
 
 const USAGE = `orchestrate
 
@@ -206,6 +207,22 @@ const USAGE = `orchestrate
   disk [--json]
       Physical free space against the warning and floor thresholds, and the
       scratch area's runs and dependency cache.
+  worktrees [report] [--json]
+      Every linked worktree: clean or not, integrated into the default branch
+      or not (pushed is shown but never counts; without a remote nothing is
+      pushed), active or inactive, reproducible dependency trees, temporary
+      folders (.pathfinder/tmp, .pathfinder/review/tmp) and sizes; orphan
+      folders under .pathfinder/worktrees/ Git no longer knows; free space.
+      Thresholds: <!-- pathfinder:worktrees inactive-days=7 tmp-hours=24 -->
+      in the execution-mode file, or PATHFINDER_WORKTREE_INACTIVE_DAYS and
+      PATHFINDER_WORKTREE_TMP_HOURS. Reads only.
+  worktrees prune [--remove-integrated] [--execute] [--json]
+      A dry run unless --execute. Removes stale temporary folders and the
+      dependency trees of inactive worktrees; with --remove-integrated also
+      removes worktrees that are clean, integrated, inactive and hold no
+      unique ignored file, after archiving their .pathfinder evidence, state
+      file and branch/HEAD to .pathfinder/archive/worktree-evidence-<date>/.
+      Never deletes a branch, never uses --force, never removes an orphan.
 
   Common: --root <dir>  --store local|github-issues:owner/repo  --gh <path>
 `;
@@ -271,6 +288,8 @@ async function main(argv) {
       return scratch({ root, sub: positional[0], args: positional.slice(1), flags });
     case "disk":
       return disk({ root, json: Boolean(flags.json) });
+    case "worktrees":
+      return worktrees({ root, sub: positional[0] ?? "report", flags });
     case "release": {
       if (!isKey(positional[0])) return fail(2, "release needs a ticket key");
       const result = releaseClaim({ root, key: positional[0], force: Boolean(flags.force), approval: flags.approval });
@@ -778,7 +797,7 @@ function scratch({ root, sub, args, flags }) {
       if (!result.ok) return fail(1, result.message);
       const warn = result.disk.level === "ok" ? "" : `${formatDisk(result.disk)}\n`;
       if (warn) process.stderr.write(`orchestrate: ${warn}`);
-      return out({ ok: true, path: result.path, session: result.run.session, run: result.run }, `${result.path}\nsession ${result.run.session}\n`);
+      return out({ ok: true, path: result.path, session: result.run.session, tmp: result.tmp, run: result.run }, `${result.path}\nsession ${result.run.session}\ntmp ${result.tmp} (TMPDIR for this run; reclaimed with it)\n`);
     }
     case "deps": {
       if (!args[0] || !flags.tree) return fail(2, "scratch deps needs <run-dir> --tree <dir-in-run>");
@@ -868,6 +887,37 @@ function disk({ root, json }) {
   ].join("\n") + "\n";
   process.stdout.write(json ? JSON.stringify(value, null, 2) + "\n" : text);
   return check.ok ? 0 : 1;
+}
+
+/** The worktree lifecycle report, or a prune of what it marks safe. */
+function worktrees({ root, sub, flags }) {
+  if (!["report", "prune"].includes(sub)) return fail(2, "worktrees takes report or prune");
+  if (sub === "report" && (flags.execute || flags["remove-integrated"])) return fail(2, "--execute and --remove-integrated belong to worktrees prune");
+  const result = sub === "prune"
+    ? pruneWorktrees({ root, execute: Boolean(flags.execute), removeIntegrated: Boolean(flags["remove-integrated"]) })
+    : worktreeReport({ root });
+  if (!result.ok) return fail(1, result.message);
+  if (flags.json) {
+    process.stdout.write(JSON.stringify(result, null, 2) + "\n");
+  } else {
+    const out = [formatDisk(result.disk), `default branch: ${result.base ?? "none"} · remote: ${result.remote ? "yes" : "none (nothing counts as pushed)"} · inactive after ${result.policy.inactiveDays} d, temporary folders stale after ${result.policy.tmpHours} h (${result.policy.source})`];
+    for (const w of result.worktrees) {
+      const deps = (w.deps ?? []).reduce((n, d) => n + d.bytes, 0);
+      const tmp = (w.tmp ?? []).reduce((n, t) => n + t.bytes, 0);
+      out.push(`${w.main ? "main " : ""}${w.path} [${w.branch ?? "detached"}] ${w.state}` +
+        (w.bytes ? ` ${formatGb(w.bytes)}` : "") + (deps ? ` · deps ${formatGb(deps)}` : "") + (tmp ? ` · tmp ${formatGb(tmp)}` : "") +
+        (w.reasons?.length && !w.main ? `\n    kept: ${w.reasons.join("; ")}` : ""));
+    }
+    for (const o of result.orphans) out.push(`ORPHAN ${o.path} ${formatGb(o.bytes)}: ${o.reason}`);
+    const t = result.totals;
+    out.push(`totals: worktrees ${formatGb(t.worktreeBytes)}, deps ${formatGb(t.depsBytes)}, tmp ${formatGb(t.tmpBytes)} (stale ${formatGb(t.staleTmpBytes)}), orphans ${formatGb(t.orphanBytes)}`);
+    if (result.actions) {
+      for (const a of result.actions) out.push(`${result.executed ? (a.ok ? "done" : "FAILED") : "would"} ${a.kind} ${a.path}${a.bytes ? ` (${formatGb(a.bytes)})` : ""}${a.evidence ? ` evidence ${a.evidence}` : ""}${a.message ? `: ${a.message}` : ""}`);
+      if (!result.executed) out.push(result.actions.length ? "dry run: pass --execute to do it" : "nothing to reclaim");
+    }
+    process.stdout.write(out.join("\n") + "\n");
+  }
+  return result.actions?.some((a) => a.ok === false) ? 1 : 0;
 }
 
 /** Two paths name the same directory, symlinks (macOS /var → /private/var) included. */
@@ -1051,7 +1101,7 @@ function parse(argv) {
         const value = equals === -1 ? argv[++index] : argument.slice(equals + 1);
         if (value === undefined || value.startsWith("--")) return { error: `--${name} needs a value` };
         (flags.assess ??= []).push(value);
-      } else if (name === "json" || name === "help" || name === "announce" || name === "force" || name === "adopt" || name === "advance" || name === "begin-repair" || name === "execute" || name === "include-preserved" || name === "cache") {
+      } else if (name === "json" || name === "help" || name === "announce" || name === "force" || name === "adopt" || name === "advance" || name === "begin-repair" || name === "execute" || name === "include-preserved" || name === "cache" || name === "remove-integrated") {
         flags[name] = true;
       } else {
         return { error: `unknown option \`${argument}\`` };
