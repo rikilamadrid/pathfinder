@@ -13,10 +13,10 @@ import { realpathSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 
 /** Run git in `cwd`. Never throws. */
-export function git(args, { cwd }) {
+export function git(args, { cwd, env = null }) {
   let result;
   try {
-    result = spawnSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+    result = spawnSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], windowsHide: true, ...(env ? { env: { ...process.env, ...env } } : {}) });
   } catch (error) {
     return { ok: false, status: null, stdout: "", stderr: error.message, message: error.message };
   }
